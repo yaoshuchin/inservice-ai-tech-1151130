@@ -37,7 +37,7 @@ html_template = f'''<!DOCTYPE html>
     }}
     .card-fav-active {{
       border-color: #f43f5e !important;
-      box-shadow: 0 4px 12px -2px rgba(244, 63, 94, 0.15);
+      box-shadow: 0 4px 14px -2px rgba(244, 63, 94, 0.18);
     }}
   </style>
 </head>
@@ -55,7 +55,7 @@ html_template = f'''<!DOCTYPE html>
             <span class="text-xs text-slate-300">
               <i class="fa-regular fa-calendar mr-1"></i>115/11/30 ~ 115/12/06
             </span>
-            <span id="today-indicator" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-medium">
+            <span id="today-indicator" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-medium">
               <i class="fa-solid fa-clock mr-1"></i>今日：115/11/30
             </span>
           </div>
@@ -96,7 +96,7 @@ html_template = f'''<!DOCTYPE html>
     <!-- KPI Stats Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
       <!-- Total -->
-      <div onclick="setTab('cards'); resetSubFilters();" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-indigo-400 transition group">
+      <div onclick="setCategory('all'); resetSubFilters();" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-indigo-400 transition group">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500">全部研習</span>
           <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs group-hover:scale-110 transition">
@@ -132,7 +132,7 @@ html_template = f'''<!DOCTYPE html>
       </div>
 
       <!-- AI -->
-      <div onclick="setTab('ai')" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-purple-400 transition group">
+      <div onclick="setCategory('ai')" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-purple-400 transition group">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500">AI / 生成式</span>
           <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-xs group-hover:scale-110 transition">
@@ -144,7 +144,7 @@ html_template = f'''<!DOCTYPE html>
       </div>
 
       <!-- Tech -->
-      <div onclick="setTab('tech')" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-sky-400 transition group col-span-2 lg:col-span-1">
+      <div onclick="setCategory('tech')" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-sky-400 transition group col-span-2 lg:col-span-1">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500">科技 / 生科 / 資科</span>
           <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center text-xs group-hover:scale-110 transition">
@@ -156,55 +156,66 @@ html_template = f'''<!DOCTYPE html>
       </div>
     </div>
 
-    <!-- Navigation Tabs & Toolbar -->
+    <!-- Navigation Tabs & View Mode Switcher -->
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-5">
-      <!-- Main Mode Tabs -->
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 mb-3">
-        <!-- Tab Buttons -->
+      
+      <!-- Top Row: Category Tabs + View Switcher (Cards / List) -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-slate-100 pb-3 mb-3">
+        <!-- 4 Categories requested -->
         <div class="flex flex-wrap items-center gap-2">
-          <!-- NEW: Dedicated Cards Tab -->
-          <button id="tab-cards" onclick="setTab('cards')"
-                  class="tab-btn px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center gap-1.5 shadow-sm">
-            <i class="fa-solid fa-id-card"></i>
-            <span>📇 研習卡片導覽</span>
-            <span class="bg-indigo-700 text-white text-[10px] px-1.5 py-0.2 rounded-full" id="badge-cards">240</span>
+          <!-- Category 1: 全部研習 -->
+          <button id="cat-all" onclick="setCategory('all')"
+                  class="cat-btn px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>全部研習</span>
+            <span class="bg-indigo-700 text-white text-[10px] px-1.5 py-0.2 rounded-full" id="badge-all">240</span>
           </button>
 
-          <!-- Table View Tab -->
-          <button id="tab-table" onclick="setTab('table')"
-                  class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-table-list"></i>
-            <span>📊 詳細表格檢視</span>
-            <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-table">240</span>
-          </button>
-
-          <!-- AI Tab -->
-          <button id="tab-ai" onclick="setTab('ai')"
-                  class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-microchip-ai"></i>
+          <!-- Category 2: AI 專區 -->
+          <button id="cat-ai" onclick="setCategory('ai')"
+                  class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-microchip-ai text-purple-600"></i>
             <span>AI 專區</span>
             <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-ai">143</span>
           </button>
 
-          <!-- Online Tab -->
-          <button id="tab-online" onclick="setTab('online')"
-                  class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-headset"></i>
+          <!-- Category 3: 線上研習 -->
+          <button id="cat-online" onclick="setCategory('online')"
+                  class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-headset text-emerald-600"></i>
             <span>線上研習</span>
             <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-online">42</span>
           </button>
 
-          <!-- Tech Tab -->
-          <button id="tab-tech" onclick="setTab('tech')"
-                  class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
-            <i class="fa-solid fa-screwdriver-wrench"></i>
-            <span>科技領域</span>
+          <!-- Category 4: 科技、生活科技、資訊科技 -->
+          <button id="cat-tech" onclick="setCategory('tech')"
+                  class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-screwdriver-wrench text-sky-600"></i>
+            <span>科技、生科、資科</span>
             <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-tech">128</span>
           </button>
         </div>
 
-        <!-- Quick Action Toggles (Today & Favorite) -->
-        <div class="flex items-center gap-2">
+        <!-- RIGHT: View Mode Switcher (Card vs List) + Quick Filter Toggles -->
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <!-- View Mode Switcher Segmented Control -->
+          <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+            <!-- Cards Mode Button -->
+            <button id="btn-mode-cards" onclick="setViewMode('cards')"
+                    class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 bg-white text-indigo-600 shadow-sm">
+              <i class="fa-solid fa-id-card"></i>
+              <span>卡片式</span>
+            </button>
+            <!-- List / Table Mode Button -->
+            <button id="btn-mode-list" onclick="setViewMode('list')"
+                    class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 text-slate-600 hover:text-slate-900">
+              <i class="fa-solid fa-list-ul"></i>
+              <span>條列式</span>
+            </button>
+          </div>
+
+          <div class="h-5 w-px bg-slate-200 hidden sm:block"></div>
+
           <!-- Toggle Today Button -->
           <button id="btn-today-toggle" onclick="toggleTodayFilter()"
                   class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition flex items-center gap-1.5">
@@ -223,7 +234,7 @@ html_template = f'''<!DOCTYPE html>
         </div>
       </div>
 
-      <!-- Search & Filters Row -->
+      <!-- Second Row: Search & Sub-Filters -->
       <div class="flex flex-col sm:flex-row items-center gap-3">
         <!-- Search Input -->
         <div class="relative flex-1 w-full">
@@ -248,7 +259,7 @@ html_template = f'''<!DOCTYPE html>
             <option value="混成">僅看混成</option>
           </select>
 
-          <!-- Date Filter Picker (optional) -->
+          <!-- Date Filter Picker -->
           <select id="date-filter" onchange="handleSearch()"
                   class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="">全部日期</option>
@@ -280,13 +291,13 @@ html_template = f'''<!DOCTYPE html>
       </button>
     </div>
 
-    <!-- VIEW 1: Cards View (Default) -->
-    <div id="view-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <!-- PRESENTATION CONTAINER 1: Cards View (卡片式) -->
+    <div id="container-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       <!-- Dynamically Rendered Cards -->
     </div>
 
-    <!-- VIEW 2: Detailed Table View -->
-    <div id="view-table" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hidden">
+    <!-- PRESENTATION CONTAINER 2: List / Table View (條列式) -->
+    <div id="container-list" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hidden">
       <div class="overflow-x-auto max-h-[720px] custom-scrollbar">
         <table class="w-full text-left border-collapse text-xs">
           <thead class="bg-slate-900 text-white sticky top-0 z-10 shadow-sm">
@@ -418,7 +429,9 @@ html_template = f'''<!DOCTYPE html>
       favorites = [];
     }}
 
-    let currentTab = 'cards'; // 'cards' (default), 'table', 'ai', 'online', 'tech'
+    // State Variables
+    let currentCategory = 'all'; // 'all', 'ai', 'online', 'tech'
+    let currentViewMode = 'cards'; // 'cards' (卡片式) or 'list' (條列式)
     let onlyToday = false;
     let onlyFav = false;
     let filteredList = [...SEMINAR_DATA];
@@ -475,7 +488,7 @@ html_template = f'''<!DOCTYPE html>
       document.getElementById('date-filter').value = '';
       onlyToday = false;
       onlyFav = false;
-      setTab('cards');
+      setCategory('all');
     }}
 
     function updateFilterNotice() {{
@@ -518,16 +531,17 @@ html_template = f'''<!DOCTYPE html>
       document.getElementById('sub-badge-today').innerText = todayCount;
     }}
 
-    function setTab(tab) {{
-      currentTab = tab;
+    // Switch Category Tab (全部 / AI / 線上 / 科技)
+    function setCategory(cat) {{
+      currentCategory = cat;
       
-      // Update buttons
-      document.querySelectorAll('.tab-btn').forEach(btn => {{
+      // Update Category Buttons
+      document.querySelectorAll('.cat-btn').forEach(btn => {{
         btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
         btn.classList.add('bg-slate-100', 'text-slate-700');
       }});
 
-      const activeBtn = document.getElementById(`tab-${{tab}}`);
+      const activeBtn = document.getElementById(`cat-${{cat}}`);
       if (activeBtn) {{
         activeBtn.classList.remove('bg-slate-100', 'text-slate-700');
         activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
@@ -536,20 +550,42 @@ html_template = f'''<!DOCTYPE html>
       handleSearch();
     }}
 
-    function getTabDataset() {{
-      if (currentTab === 'ai') {{
+    // Switch View Mode (卡片式 / 條列式)
+    function setViewMode(mode) {{
+      currentViewMode = mode;
+
+      const btnCards = document.getElementById('btn-mode-cards');
+      const btnList = document.getElementById('btn-mode-list');
+
+      if (mode === 'cards') {{
+        btnCards.classList.add('bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold');
+        btnCards.classList.remove('text-slate-600');
+        btnList.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold');
+        btnList.classList.add('text-slate-600');
+      }} else {{
+        btnList.classList.add('bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold');
+        btnList.classList.remove('text-slate-600');
+        btnCards.classList.remove('bg-white', 'text-indigo-600', 'shadow-sm', 'font-bold');
+        btnCards.classList.add('text-slate-600');
+      }}
+
+      render();
+    }}
+
+    function getCategoryDataset() {{
+      if (currentCategory === 'ai') {{
         return SEMINAR_DATA.filter(d => 
           (d['上述主題分類'] && d['上述主題分類'].includes('AI')) || 
           d['研習名稱'].toUpperCase().includes('AI') || 
           d['研習名稱'].includes('人工智慧')
         );
-      }} else if (currentTab === 'online') {{
+      }} else if (currentCategory === 'online') {{
         return SEMINAR_DATA.filter(d => 
           d['線上/實體'] === '線上' || 
           d['線上/實體'] === '混成' || 
           (d['meet網址'] && d['meet網址'].trim().length > 0)
         );
-      }} else if (currentTab === 'tech') {{
+      }} else if (currentCategory === 'tech') {{
         return SEMINAR_DATA.filter(d => {{
           const c = d['上述主題分類'] || '';
           const n = d['研習名稱'] || '';
@@ -561,7 +597,7 @@ html_template = f'''<!DOCTYPE html>
     }}
 
     function handleSearch() {{
-      const baseList = getTabDataset();
+      const baseList = getCategoryDataset();
       const q = document.getElementById('search-input').value.trim().toLowerCase();
       const mode = document.getElementById('mode-filter').value;
       const dateFilter = document.getElementById('date-filter').value;
@@ -654,8 +690,8 @@ html_template = f'''<!DOCTYPE html>
     }}
 
     function render() {{
-      const cardsView = document.getElementById('view-cards');
-      const tableView = document.getElementById('view-table');
+      const cardsContainer = document.getElementById('container-cards');
+      const listContainer = document.getElementById('container-list');
       const tbody = document.getElementById('table-body');
       const emptyState = document.getElementById('empty-state');
       const counter = document.getElementById('filtered-count');
@@ -663,25 +699,26 @@ html_template = f'''<!DOCTYPE html>
       counter.innerText = filteredList.length;
 
       if (filteredList.length === 0) {{
-        cardsView.innerHTML = '';
+        cardsContainer.innerHTML = '';
         tbody.innerHTML = '';
-        cardsView.classList.add('hidden');
-        tableView.classList.add('hidden');
+        cardsContainer.classList.add('hidden');
+        listContainer.classList.add('hidden');
         emptyState.classList.remove('hidden');
         return;
       }}
 
       emptyState.classList.add('hidden');
 
-      if (currentTab === 'table') {{
-        cardsView.classList.add('hidden');
-        tableView.classList.remove('hidden');
+      // Toggle display mode container
+      if (currentViewMode === 'cards') {{
+        cardsContainer.classList.remove('hidden');
+        listContainer.classList.add('hidden');
       }} else {{
-        cardsView.classList.remove('hidden');
-        tableView.classList.add('hidden');
+        cardsContainer.classList.add('hidden');
+        listContainer.classList.remove('hidden');
       }}
 
-      // 1. Render Cards View
+      // 1. Render Cards Mode
       let cardsHtml = '';
       filteredList.forEach((d, idx) => {{
         const isFav = isSeminarFavorited(d['序號']);
@@ -713,6 +750,7 @@ html_template = f'''<!DOCTYPE html>
         cardsHtml += `
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition p-4 sm:p-5 flex flex-col justify-between relative group ${{isFav ? 'card-fav-active' : ''}}">
             <div>
+              <!-- Top Row: Date + Badges + Favorite -->
               <div class="flex items-center justify-between gap-2 mb-2">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 flex items-center gap-1">
@@ -729,15 +767,18 @@ html_template = f'''<!DOCTYPE html>
                 </button>
               </div>
 
+              <!-- Title -->
               <h3 onclick="openModal(${{d['序號']}})"
                   class="font-bold text-slate-900 text-sm sm:text-base leading-snug cursor-pointer hover:text-indigo-600 transition line-clamp-2">
                 ${{d['研習名稱']}}
               </h3>
 
+              <!-- Categories -->
               <div class="mt-2 flex flex-wrap gap-1">
                 ${{getCategoryTags(d['上述主題分類'])}}
               </div>
 
+              <!-- Details Box -->
               <div class="mt-3 text-xs text-slate-600 space-y-1.5 bg-slate-50/80 p-3 rounded-xl border border-slate-100">
                 <div class="flex items-center gap-1.5">
                   <i class="fa-solid fa-chalkboard-user text-slate-400 w-4 text-center"></i>
@@ -756,9 +797,11 @@ html_template = f'''<!DOCTYPE html>
                 </div>
               </div>
 
+              <!-- Meet Area -->
               ${{meetArea}}
             </div>
 
+            <!-- Bottom Actions -->
             <div class="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between gap-2">
               <a href="${{calUrl}}" target="_blank" title="一鍵加入 Google 行事曆"
                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
@@ -781,9 +824,9 @@ html_template = f'''<!DOCTYPE html>
           </div>
         `;
       }});
-      cardsView.innerHTML = cardsHtml;
+      cardsContainer.innerHTML = cardsHtml;
 
-      // 2. Render Table View
+      // 2. Render List / Table Mode (條列式)
       let tableHtml = '';
       filteredList.forEach((d, idx) => {{
         const isOdd = idx % 2 === 0;
@@ -904,4 +947,4 @@ html_template = f'''<!DOCTYPE html>
 with open('index.html', 'w', encoding='utf-8') as f:
     f.write(html_template)
 
-print('Generated enhanced index.html with Cards View & Features successfully!')
+print('Generated dual-mode (cards & list for all categories) index.html successfully!')
