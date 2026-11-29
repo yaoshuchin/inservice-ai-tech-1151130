@@ -10,7 +10,7 @@ html_template = f'''<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>全國教師在職進修研習導覽 (115/11/30 ~ 115/12/06)</title>
+  <title>全國教師在職進修研習導覽系統 (115/11/30 ~ 115/12/06)</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome -->
@@ -35,46 +35,53 @@ html_template = f'''<!DOCTYPE html>
       background: #cbd5e1;
       border-radius: 4px;
     }}
+    .card-fav-active {{
+      border-color: #f43f5e !important;
+      box-shadow: 0 4px 12px -2px rgba(244, 63, 94, 0.15);
+    }}
   </style>
 </head>
 <body class="min-h-screen text-slate-800 flex flex-col">
 
   <!-- Header Banner -->
   <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white shadow-lg sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <div class="flex items-center gap-2 mb-1">
+          <div class="flex items-center gap-2 mb-1 flex-wrap">
             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-300 border border-blue-400/30">
               115學年度教師進修
             </span>
             <span class="text-xs text-slate-300">
               <i class="fa-regular fa-calendar mr-1"></i>115/11/30 ~ 115/12/06
             </span>
+            <span id="today-indicator" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-medium">
+              <i class="fa-solid fa-clock mr-1"></i>今日：115/11/30
+            </span>
           </div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2.5">
             <i class="fa-solid fa-graduation-cap text-indigo-400"></i>
-            全國教師研習檢索導覽
+            全國教師研習檢索與行事曆導覽
           </h1>
-          <p class="text-sm text-slate-300 mt-1">
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
             涵蓋 AI・Canva・Gemini・影音・科技領域・生活科技・資訊科技研習彙整
           </p>
         </div>
 
         <!-- Quick Links -->
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
           <a href="全國教師在職進修研習_1151130_1151206.xlsx" download
-             class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium shadow-sm transition">
+             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium shadow-sm transition">
             <i class="fa-solid fa-file-excel"></i>
             下載 Excel
           </a>
           <a href="https://github.com/yaoshuchin/inservice-ai-tech-1151130" target="_blank"
-             class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
             <i class="fa-brands fa-github"></i>
             GitHub
           </a>
           <a href="https://drive.google.com/drive/folders/1ou_AvKgMuXrRSIFRyA0QD0lwtScBkYPz" target="_blank"
-             class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium shadow-sm transition">
+             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium shadow-sm transition">
             <i class="fa-brands fa-google-drive"></i>
             雲端硬碟
           </a>
@@ -84,104 +91,154 @@ html_template = f'''<!DOCTYPE html>
   </header>
 
   <!-- Main Container -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex-1 w-full">
 
     <!-- KPI Stats Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-      <div onclick="setTab('all')" class="cursor-pointer bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:border-indigo-400 transition group">
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
+      <!-- Total -->
+      <div onclick="setTab('cards'); resetSubFilters();" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-indigo-400 transition group">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500">全部研習</span>
-          <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm group-hover:scale-110 transition">
+          <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs group-hover:scale-110 transition">
             <i class="fa-solid fa-list-check"></i>
           </span>
         </div>
-        <div class="text-2xl font-bold text-slate-900 mt-2" id="kpi-all">240</div>
-        <div class="text-[11px] text-slate-400 mt-0.5">完整彙整活動</div>
+        <div class="text-xl sm:text-2xl font-bold text-slate-900 mt-1" id="kpi-all">240</div>
+        <div class="text-[10px] text-slate-400">完整活動檔期</div>
       </div>
 
-      <div onclick="setTab('ai')" class="cursor-pointer bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:border-purple-400 transition group">
+      <!-- Today -->
+      <div onclick="toggleTodayFilter()" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-amber-400 transition group">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500">今日研習</span>
+          <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs group-hover:scale-110 transition">
+            <i class="fa-solid fa-calendar-day"></i>
+          </span>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-amber-600 mt-1" id="kpi-today">0</div>
+        <div class="text-[10px] text-slate-400">點擊僅看今日</div>
+      </div>
+
+      <!-- Favorite -->
+      <div onclick="toggleFavoriteFilter()" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-rose-400 transition group">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium text-slate-500">我的最愛</span>
+          <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-500 flex items-center justify-center text-xs group-hover:scale-110 transition">
+            <i class="fa-solid fa-heart"></i>
+          </span>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold text-rose-600 mt-1" id="kpi-fav">0</div>
+        <div class="text-[10px] text-slate-400">點擊查看收藏</div>
+      </div>
+
+      <!-- AI -->
+      <div onclick="setTab('ai')" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-purple-400 transition group">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500">AI / 生成式</span>
-          <span class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-sm group-hover:scale-110 transition">
+          <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-xs group-hover:scale-110 transition">
             <i class="fa-solid fa-robot"></i>
           </span>
         </div>
-        <div class="text-2xl font-bold text-purple-700 mt-2" id="kpi-ai">143</div>
-        <div class="text-[11px] text-slate-400 mt-0.5">ChatGPT/Gemini/AI應用</div>
+        <div class="text-xl sm:text-2xl font-bold text-purple-700 mt-1" id="kpi-ai">143</div>
+        <div class="text-[10px] text-slate-400">GenAI / 提示詞</div>
       </div>
 
-      <div onclick="setTab('online')" class="cursor-pointer bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:border-emerald-400 transition group">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-slate-500">線上 / 混成</span>
-          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm group-hover:scale-110 transition">
-            <i class="fa-solid fa-video"></i>
-          </span>
-        </div>
-        <div class="text-2xl font-bold text-emerald-700 mt-2" id="kpi-online">42</div>
-        <div class="text-[11px] text-slate-400 mt-0.5">Meet/Teams遠距研習</div>
-      </div>
-
-      <div onclick="setTab('tech')" class="cursor-pointer bg-white p-4 rounded-xl shadow-sm border border-slate-200 hover:border-sky-400 transition group">
+      <!-- Tech -->
+      <div onclick="setTab('tech')" class="cursor-pointer bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 hover:border-sky-400 transition group col-span-2 lg:col-span-1">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500">科技 / 生科 / 資科</span>
-          <span class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center text-sm group-hover:scale-110 transition">
+          <span class="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center text-xs group-hover:scale-110 transition">
             <i class="fa-solid fa-microchip"></i>
           </span>
         </div>
-        <div class="text-2xl font-bold text-sky-700 mt-2" id="kpi-tech">128</div>
-        <div class="text-[11px] text-slate-400 mt-0.5">科技中心與專題課程</div>
+        <div class="text-xl sm:text-2xl font-bold text-sky-700 mt-1" id="kpi-tech">128</div>
+        <div class="text-[10px] text-slate-400">科技領域專題</div>
       </div>
     </div>
 
-    <!-- Filter & Navigation Bar -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-6">
-      <!-- Tabs -->
-      <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3 mb-3">
-        <button id="tab-all" onclick="setTab('all')"
-                class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition flex items-center gap-1.5 shadow-sm">
-          <i class="fa-solid fa-table-list"></i>
-          <span>以上全部</span>
-          <span class="bg-indigo-700 text-white text-[10px] px-1.5 py-0.2 rounded-full" id="badge-all">240</span>
-        </button>
+    <!-- Navigation Tabs & Toolbar -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 mb-5">
+      <!-- Main Mode Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 mb-3">
+        <!-- Tab Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- NEW: Dedicated Cards Tab -->
+          <button id="tab-cards" onclick="setTab('cards')"
+                  class="tab-btn px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-id-card"></i>
+            <span>📇 研習卡片導覽</span>
+            <span class="bg-indigo-700 text-white text-[10px] px-1.5 py-0.2 rounded-full" id="badge-cards">240</span>
+          </button>
 
-        <button id="tab-ai" onclick="setTab('ai')"
-                class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
-          <i class="fa-solid fa-microchip-ai"></i>
-          <span>AI 專區</span>
-          <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-ai">143</span>
-        </button>
+          <!-- Table View Tab -->
+          <button id="tab-table" onclick="setTab('table')"
+                  class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-table-list"></i>
+            <span>📊 詳細表格檢視</span>
+            <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-table">240</span>
+          </button>
 
-        <button id="tab-online" onclick="setTab('online')"
-                class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
-          <i class="fa-solid fa-headset"></i>
-          <span>線上研習</span>
-          <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-online">42</span>
-        </button>
+          <!-- AI Tab -->
+          <button id="tab-ai" onclick="setTab('ai')"
+                  class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-microchip-ai"></i>
+            <span>AI 專區</span>
+            <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-ai">143</span>
+          </button>
 
-        <button id="tab-tech" onclick="setTab('tech')"
-                class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
-          <i class="fa-solid fa-screwdriver-wrench"></i>
-          <span>科技、生活科技、資訊科技</span>
-          <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-tech">128</span>
-        </button>
+          <!-- Online Tab -->
+          <button id="tab-online" onclick="setTab('online')"
+                  class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-headset"></i>
+            <span>線上研習</span>
+            <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-online">42</span>
+          </button>
+
+          <!-- Tech Tab -->
+          <button id="tab-tech" onclick="setTab('tech')"
+                  class="tab-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-screwdriver-wrench"></i>
+            <span>科技領域</span>
+            <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-tech">128</span>
+          </button>
+        </div>
+
+        <!-- Quick Action Toggles (Today & Favorite) -->
+        <div class="flex items-center gap-2">
+          <!-- Toggle Today Button -->
+          <button id="btn-today-toggle" onclick="toggleTodayFilter()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-calendar-day text-amber-600"></i>
+            <span>今日研習</span>
+            <span id="sub-badge-today" class="bg-amber-200 text-amber-900 text-[10px] px-1.5 rounded-full">0</span>
+          </button>
+
+          <!-- Toggle Favorite Button -->
+          <button id="btn-fav-toggle" onclick="toggleFavoriteFilter()"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-heart text-rose-500"></i>
+            <span>我的最愛</span>
+            <span id="sub-badge-fav" class="bg-rose-200 text-rose-900 text-[10px] px-1.5 rounded-full">0</span>
+          </button>
+        </div>
       </div>
 
-      <!-- Search & Filters -->
+      <!-- Search & Filters Row -->
       <div class="flex flex-col sm:flex-row items-center gap-3">
-        <!-- Search input -->
+        <!-- Search Input -->
         <div class="relative flex-1 w-full">
           <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
             <i class="fa-solid fa-magnifying-glass text-xs"></i>
           </div>
           <input type="text" id="search-input" oninput="handleSearch()"
-                 placeholder="搜尋研習名稱、講師姓名、辦理學校、課程簡介、地點..."
+                 placeholder="搜尋研習名稱、講師姓名、辦理單位、地點、大綱關鍵字..."
                  class="w-full pl-9 pr-8 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-slate-50 hover:bg-white transition" />
           <button id="clear-search" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
             <i class="fa-solid fa-circle-xmark text-xs"></i>
           </button>
         </div>
 
-        <!-- Mode filter -->
+        <!-- Mode Filter & Counter -->
         <div class="w-full sm:w-auto flex items-center gap-2">
           <select id="mode-filter" onchange="handleSearch()"
                   class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -191,40 +248,65 @@ html_template = f'''<!DOCTYPE html>
             <option value="混成">僅看混成</option>
           </select>
 
+          <!-- Date Filter Picker (optional) -->
+          <select id="date-filter" onchange="handleSearch()"
+                  class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">全部日期</option>
+            <option value="2026/11/30">11/30 (一)</option>
+            <option value="2026/12/1">12/01 (二)</option>
+            <option value="2026/12/2">12/02 (三)</option>
+            <option value="2026/12/3">12/03 (四)</option>
+            <option value="2026/12/4">12/04 (五)</option>
+            <option value="2026/12/5">12/05 (六)</option>
+            <option value="2026/12/6">12/06 (日)</option>
+          </select>
+
           <!-- Result Counter -->
-          <div class="text-xs text-slate-500 whitespace-nowrap px-2">
+          <div class="text-xs text-slate-500 whitespace-nowrap px-1">
             共 <span id="filtered-count" class="font-bold text-indigo-600">240</span> 筆
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Seminar Table (Desktop) -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hidden md:block">
+    <!-- Active Filter Notice (if today or fav active) -->
+    <div id="filter-notice" class="hidden mb-4 p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between text-xs text-indigo-800">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-filter text-indigo-500"></i>
+        <span id="filter-notice-text">目前啟用了特別篩選</span>
+      </div>
+      <button onclick="resetSubFilters()" class="text-indigo-600 hover:text-indigo-900 font-semibold underline">
+        清除特殊篩選
+      </button>
+    </div>
+
+    <!-- VIEW 1: Cards View (Default) -->
+    <div id="view-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Dynamically Rendered Cards -->
+    </div>
+
+    <!-- VIEW 2: Detailed Table View -->
+    <div id="view-table" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hidden">
       <div class="overflow-x-auto max-h-[720px] custom-scrollbar">
         <table class="w-full text-left border-collapse text-xs">
           <thead class="bg-slate-900 text-white sticky top-0 z-10 shadow-sm">
             <tr>
-              <th class="py-3.5 px-3 font-semibold text-center w-12">序</th>
-              <th class="py-3.5 px-3 font-semibold w-28">日期</th>
-              <th class="py-3.5 px-4 font-semibold min-w-[220px]">研習名稱</th>
-              <th class="py-3.5 px-3 font-semibold w-24 text-center">形式</th>
-              <th class="py-3.5 px-3 font-semibold min-w-[130px]">分類標籤</th>
-              <th class="py-3.5 px-3 font-semibold w-24">講師</th>
-              <th class="py-3.5 px-3 font-semibold min-w-[160px]">辦理單位</th>
-              <th class="py-3.5 px-3 font-semibold text-center w-28">操作 / 連結</th>
+              <th class="py-3 px-2.5 font-semibold text-center w-10">最愛</th>
+              <th class="py-3 px-2 font-semibold text-center w-10">序</th>
+              <th class="py-3 px-3 font-semibold w-28">日期</th>
+              <th class="py-3 px-4 font-semibold min-w-[220px]">研習名稱</th>
+              <th class="py-3 px-2 font-semibold w-20 text-center">形式</th>
+              <th class="py-3 px-3 font-semibold min-w-[130px]">分類標籤</th>
+              <th class="py-3 px-3 font-semibold w-24">講師</th>
+              <th class="py-3 px-3 font-semibold min-w-[150px]">辦理單位</th>
+              <th class="py-3 px-3 font-semibold text-center w-36">功能操作</th>
             </tr>
           </thead>
           <tbody id="table-body" class="divide-y divide-slate-200 text-slate-700">
-            <!-- Dynamically Rendered -->
+            <!-- Dynamically Rendered Rows -->
           </tbody>
         </table>
       </div>
-    </div>
-
-    <!-- Seminar Cards (Mobile) -->
-    <div class="grid grid-cols-1 gap-3 md:hidden" id="cards-container">
-      <!-- Dynamically Rendered -->
     </div>
 
     <!-- Empty State -->
@@ -233,9 +315,9 @@ html_template = f'''<!DOCTYPE html>
         <i class="fa-solid fa-inbox"></i>
       </div>
       <h3 class="text-base font-semibold text-slate-700">沒有符合條件的研習活動</h3>
-      <p class="text-xs text-slate-400 mt-1">請嘗試調整關鍵字或重設篩選條件</p>
-      <button onclick="resetFilters()" class="mt-4 px-4 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 text-xs font-semibold transition">
-        重設搜尋
+      <p class="text-xs text-slate-400 mt-1">請嘗試調整搜尋關鍵字，或取消「今日研習 / 我的最愛」篩選</p>
+      <button onclick="resetAll()" class="mt-4 px-4 py-2 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 text-xs font-semibold transition">
+        重設所有條件
       </button>
     </div>
 
@@ -254,9 +336,12 @@ html_template = f'''<!DOCTYPE html>
     <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden animate-fade-in">
       <div class="p-5 border-b border-slate-100 flex items-start justify-between bg-slate-50">
         <div>
-          <div class="flex items-center gap-2 mb-1">
+          <div class="flex items-center gap-2 mb-1 flex-wrap">
             <span id="modal-mode-badge" class="px-2 py-0.5 rounded text-[11px] font-semibold"></span>
             <span id="modal-date" class="text-xs text-slate-500"></span>
+            <span id="modal-today-badge" class="hidden px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              <i class="fa-solid fa-calendar-day mr-1"></i>今日開課
+            </span>
           </div>
           <h3 id="modal-title" class="text-base sm:text-lg font-bold text-slate-900 leading-snug"></h3>
         </div>
@@ -282,7 +367,7 @@ html_template = f'''<!DOCTYPE html>
           </div>
           <div class="col-span-2" id="modal-meet-wrapper">
             <span class="text-slate-400 block mb-0.5 font-medium">線上會議連結 / 說明</span>
-            <div id="modal-meet-content" class="text-blue-600 font-mono"></div>
+            <div id="modal-meet-content" class="text-blue-600 font-mono break-all"></div>
           </div>
         </div>
 
@@ -296,25 +381,142 @@ html_template = f'''<!DOCTYPE html>
         </div>
       </div>
 
-      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2.5">
-        <button onclick="closeModal()" class="px-4 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition">
-          關閉
+      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-2">
+        <button id="modal-cal-btn" onclick=""
+                class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shadow-sm transition inline-flex items-center gap-1.5">
+          <i class="fa-solid fa-calendar-plus"></i>
+          加入行事曆
         </button>
-        <a id="modal-reg-btn" href="#" target="_blank"
-           class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition inline-flex items-center gap-1.5">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i>
-          前往全教網報名
-        </a>
+
+        <div class="flex items-center gap-2">
+          <button onclick="closeModal()" class="px-3.5 py-2 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition">
+            關閉
+          </button>
+          <a id="modal-reg-btn" href="#" target="_blank"
+             class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            全教網報名
+          </a>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Raw Data -->
+  <!-- Javascript Logic -->
   <script>
     const SEMINAR_DATA = {json_str};
 
-    let currentTab = 'all';
+    // Target reference date for "Today" (115/11/30)
+    const TARGET_TODAY_STR = '2026/11/30';
+
+    // Local Storage for Favorites
+    let favorites = [];
+    try {{
+      const saved = localStorage.getItem('teacher_seminar_favorites');
+      if (saved) favorites = JSON.parse(saved);
+    }} catch (e) {{
+      favorites = [];
+    }}
+
+    let currentTab = 'cards'; // 'cards' (default), 'table', 'ai', 'online', 'tech'
+    let onlyToday = false;
+    let onlyFav = false;
     let filteredList = [...SEMINAR_DATA];
+
+    function isSeminarToday(d) {{
+      const dateText = d['日期'] || '';
+      return dateText.includes(TARGET_TODAY_STR) || dateText.includes('11/30');
+    }}
+
+    function isSeminarFavorited(id) {{
+      return favorites.includes(id);
+    }}
+
+    function toggleFavorite(id, event) {{
+      if (event) event.stopPropagation();
+      const idx = favorites.indexOf(id);
+      if (idx > -1) {{
+        favorites.splice(idx, 1);
+      }} else {{
+        favorites.push(id);
+      }}
+      try {{
+        localStorage.setItem('teacher_seminar_favorites', JSON.stringify(favorites));
+      }} catch (e) {{}}
+      
+      updateKpis();
+      handleSearch();
+    }}
+
+    function toggleTodayFilter() {{
+      onlyToday = !onlyToday;
+      if (onlyToday) onlyFav = false;
+      updateFilterNotice();
+      handleSearch();
+    }}
+
+    function toggleFavoriteFilter() {{
+      onlyFav = !onlyFav;
+      if (onlyFav) onlyToday = false;
+      updateFilterNotice();
+      handleSearch();
+    }}
+
+    function resetSubFilters() {{
+      onlyToday = false;
+      onlyFav = false;
+      updateFilterNotice();
+      handleSearch();
+    }}
+
+    function resetAll() {{
+      document.getElementById('search-input').value = '';
+      document.getElementById('mode-filter').value = '';
+      document.getElementById('date-filter').value = '';
+      onlyToday = false;
+      onlyFav = false;
+      setTab('cards');
+    }}
+
+    function updateFilterNotice() {{
+      const notice = document.getElementById('filter-notice');
+      const text = document.getElementById('filter-notice-text');
+      const btnToday = document.getElementById('btn-today-toggle');
+      const btnFav = document.getElementById('btn-fav-toggle');
+
+      if (onlyToday) {{
+        notice.classList.remove('hidden');
+        text.innerHTML = '<span class="font-bold text-amber-700">正在篩選：📅 僅顯示今日 (115/11/30) 研習活動</span>';
+        btnToday.classList.add('bg-amber-500', 'text-white', 'border-amber-600');
+        btnToday.classList.remove('bg-amber-50', 'text-amber-800');
+      }} else {{
+        btnToday.classList.remove('bg-amber-500', 'text-white', 'border-amber-600');
+        btnToday.classList.add('bg-amber-50', 'text-amber-800');
+      }}
+
+      if (onlyFav) {{
+        notice.classList.remove('hidden');
+        text.innerHTML = '<span class="font-bold text-rose-700">正在篩選：💖 僅顯示我的最愛收藏研習</span>';
+        btnFav.classList.add('bg-rose-500', 'text-white', 'border-rose-600');
+        btnFav.classList.remove('bg-rose-50', 'text-rose-800');
+      }} else {{
+        btnFav.classList.remove('bg-rose-500', 'text-white', 'border-rose-600');
+        btnFav.classList.add('bg-rose-50', 'text-rose-800');
+      }}
+
+      if (!onlyToday && !onlyFav) {{
+        notice.classList.add('hidden');
+      }}
+    }}
+
+    function updateKpis() {{
+      document.getElementById('kpi-fav').innerText = favorites.length;
+      document.getElementById('sub-badge-fav').innerText = favorites.length;
+
+      const todayCount = SEMINAR_DATA.filter(isSeminarToday).length;
+      document.getElementById('kpi-today').innerText = todayCount;
+      document.getElementById('sub-badge-today').innerText = todayCount;
+    }}
 
     function setTab(tab) {{
       currentTab = tab;
@@ -324,6 +526,7 @@ html_template = f'''<!DOCTYPE html>
         btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
         btn.classList.add('bg-slate-100', 'text-slate-700');
       }});
+
       const activeBtn = document.getElementById(`tab-${{tab}}`);
       if (activeBtn) {{
         activeBtn.classList.remove('bg-slate-100', 'text-slate-700');
@@ -361,19 +564,26 @@ html_template = f'''<!DOCTYPE html>
       const baseList = getTabDataset();
       const q = document.getElementById('search-input').value.trim().toLowerCase();
       const mode = document.getElementById('mode-filter').value;
+      const dateFilter = document.getElementById('date-filter').value;
 
       const clearBtn = document.getElementById('clear-search');
-      if (q) {{
-        clearBtn.classList.remove('hidden');
-      }} else {{
-        clearBtn.classList.add('hidden');
-      }}
+      if (q) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
 
       filteredList = baseList.filter(d => {{
-        // mode filter
+        // Favorite filter
+        if (onlyFav && !isSeminarFavorited(d['序號'])) return false;
+
+        // Today filter
+        if (onlyToday && !isSeminarToday(d)) return false;
+
+        // Mode filter
         if (mode && d['線上/實體'] !== mode) return false;
 
-        // search query
+        // Specific date filter
+        if (dateFilter && !d['日期'].includes(dateFilter)) return false;
+
+        // Search query
         if (q) {{
           const target = [
             d['研習名稱'],
@@ -395,12 +605,6 @@ html_template = f'''<!DOCTYPE html>
     function clearSearch() {{
       document.getElementById('search-input').value = '';
       handleSearch();
-    }}
-
-    function resetFilters() {{
-      document.getElementById('search-input').value = '';
-      document.getElementById('mode-filter').value = '';
-      setTab('all');
     }}
 
     function getModeBadge(mode) {{
@@ -427,29 +631,167 @@ html_template = f'''<!DOCTYPE html>
       }}).join('');
     }}
 
+    function generateCalendarUrl(item) {{
+      const title = encodeURIComponent(item['研習名稱']);
+      const m = item['日期'].match(/(\\d{{4}})[/\\-](\\d{{1,2}})[/\\-](\\d{{1,2}})/);
+      let datesParam = '';
+      if (m) {{
+        const y = m[1];
+        const mo = m[2].padStart(2, '0');
+        const d = m[3].padStart(2, '0');
+        datesParam = `&dates=${{y}}${{mo}}${{d}}T090000/${{y}}${{mo}}${{d}}T160000`;
+      }}
+      const details = encodeURIComponent(
+        `【研習活動】${{item['研習名稱']}}\\n` +
+        `【講師】${{item['講師'] || '無'}}\\n` +
+        `【辦理單位】${{item['辦理單位'] || ''}}\\n` +
+        `【線上Meet/說明】${{item['meet網址'] || '實體研習'}}\\n` +
+        `【全教網報名】${{item['研習報名網址']}}\\n\\n` +
+        `【課程大綱】\\n${{item['研習大綱'] || ''}}`
+      );
+      const loc = encodeURIComponent(item['研習地點'] || item['meet網址'] || '全教網研習');
+      return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${{title}}${{datesParam}}&details=${{details}}&location=${{loc}}`;
+    }}
+
     function render() {{
+      const cardsView = document.getElementById('view-cards');
+      const tableView = document.getElementById('view-table');
       const tbody = document.getElementById('table-body');
-      const cardsContainer = document.getElementById('cards-container');
       const emptyState = document.getElementById('empty-state');
       const counter = document.getElementById('filtered-count');
 
       counter.innerText = filteredList.length;
 
       if (filteredList.length === 0) {{
+        cardsView.innerHTML = '';
         tbody.innerHTML = '';
-        cardsContainer.innerHTML = '';
+        cardsView.classList.add('hidden');
+        tableView.classList.add('hidden');
         emptyState.classList.remove('hidden');
         return;
       }}
 
       emptyState.classList.add('hidden');
 
-      // Desktop table
+      if (currentTab === 'table') {{
+        cardsView.classList.add('hidden');
+        tableView.classList.remove('hidden');
+      }} else {{
+        cardsView.classList.remove('hidden');
+        tableView.classList.add('hidden');
+      }}
+
+      // 1. Render Cards View
+      let cardsHtml = '';
+      filteredList.forEach((d, idx) => {{
+        const isFav = isSeminarFavorited(d['序號']);
+        const isToday = isSeminarToday(d);
+        const calUrl = generateCalendarUrl(d);
+
+        let meetArea = '';
+        if (d['meet網址']) {{
+          if (d['meet網址'].startsWith('http') && !d['meet網址'].includes('\\n')) {{
+            meetArea = `
+              <div class="mt-2.5">
+                <a href="${{d['meet網址']}}" target="_blank"
+                   class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition">
+                  <i class="fa-solid fa-video"></i>
+                  <span>進入 Meet / 線上教室</span>
+                </a>
+              </div>
+            `;
+          }} else {{
+            meetArea = `
+              <div class="mt-2 text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-1 rounded-lg flex items-center gap-1.5">
+                <i class="fa-solid fa-envelope text-emerald-600"></i>
+                <span class="truncate">${{d['meet網址']}}</span>
+              </div>
+            `;
+          }}
+        }}
+
+        cardsHtml += `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 hover:shadow-md transition p-4 sm:p-5 flex flex-col justify-between relative group ${{isFav ? 'card-fav-active' : ''}}">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 flex items-center gap-1">
+                    <i class="fa-regular fa-calendar text-[10px] text-slate-400"></i>
+                    ${{d['日期'].split('至')[0]}}
+                  </span>
+                  ${{isToday ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white animate-pulse"><i class="fa-solid fa-fire mr-1"></i>今日開課</span>' : ''}}
+                  ${{getModeBadge(d['線上/實體'])}}
+                </div>
+
+                <button onclick="toggleFavorite(${{d['序號']}}, event)" title="${{isFav ? '取消收藏' : '加入最愛'}}"
+                        class="w-8 h-8 rounded-full flex items-center justify-center transition ${{isFav ? 'bg-rose-50 text-rose-500 hover:bg-rose-100' : 'text-slate-300 hover:text-rose-500 hover:bg-slate-100'}}">
+                  <i class="${{isFav ? 'fa-solid fa-heart text-base' : 'fa-regular fa-heart text-sm'}}"></i>
+                </button>
+              </div>
+
+              <h3 onclick="openModal(${{d['序號']}})"
+                  class="font-bold text-slate-900 text-sm sm:text-base leading-snug cursor-pointer hover:text-indigo-600 transition line-clamp-2">
+                ${{d['研習名稱']}}
+              </h3>
+
+              <div class="mt-2 flex flex-wrap gap-1">
+                ${{getCategoryTags(d['上述主題分類'])}}
+              </div>
+
+              <div class="mt-3 text-xs text-slate-600 space-y-1.5 bg-slate-50/80 p-3 rounded-xl border border-slate-100">
+                <div class="flex items-center gap-1.5">
+                  <i class="fa-solid fa-chalkboard-user text-slate-400 w-4 text-center"></i>
+                  <span class="text-slate-500">講師：</span>
+                  <span class="font-medium text-slate-800">${{d['講師'] || '無註明'}}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <i class="fa-solid fa-school text-slate-400 w-4 text-center"></i>
+                  <span class="text-slate-500">單位：</span>
+                  <span class="font-medium text-slate-700 truncate">${{d['辦理單位'] || '無'}}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <i class="fa-solid fa-location-dot text-slate-400 w-4 text-center"></i>
+                  <span class="text-slate-500">地點：</span>
+                  <span class="text-slate-700 truncate">${{d['研習地點'] || '線上教室'}}</span>
+                </div>
+              </div>
+
+              ${{meetArea}}
+            </div>
+
+            <div class="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <a href="${{calUrl}}" target="_blank" title="一鍵加入 Google 行事曆"
+                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition">
+                <i class="fa-solid fa-calendar-plus text-amber-600"></i>
+                <span>加到日曆</span>
+              </a>
+
+              <div class="flex items-center gap-1.5">
+                <button onclick="openModal(${{d['序號']}})"
+                        class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition" title="查看詳細大綱">
+                  <i class="fa-solid fa-file-lines mr-1 text-slate-500"></i>大綱
+                </button>
+                <a href="${{d['研習報名網址']}}" target="_blank"
+                   class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition inline-flex items-center gap-1">
+                  <span>報名</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+      }});
+      cardsView.innerHTML = cardsHtml;
+
+      // 2. Render Table View
       let tableHtml = '';
       filteredList.forEach((d, idx) => {{
-        const isOdd = idx % 2 === 0; // zebra striping
+        const isOdd = idx % 2 === 0;
         const rowClass = isOdd ? 'zebra-odd' : 'bg-white';
-        
+        const isFav = isSeminarFavorited(d['序號']);
+        const isToday = isSeminarToday(d);
+        const calUrl = generateCalendarUrl(d);
+
         let meetBtn = '';
         if (d['meet網址']) {{
           if (d['meet網址'].startsWith('http') && !d['meet網址'].includes('\\n')) {{
@@ -461,8 +803,16 @@ html_template = f'''<!DOCTYPE html>
 
         tableHtml += `
           <tr class="${{rowClass}} transition">
-            <td class="py-3 px-3 text-center text-slate-400 font-mono">${{idx + 1}}</td>
-            <td class="py-3 px-3 text-slate-600 font-mono whitespace-nowrap">${{d['日期'].replace('至', '<br>至 ')}}</td>
+            <td class="py-3 px-2 text-center">
+              <button onclick="toggleFavorite(${{d['序號']}}, event)" class="text-sm ${{isFav ? 'text-rose-500' : 'text-slate-300 hover:text-rose-500'}}">
+                <i class="${{isFav ? 'fa-solid fa-heart' : 'fa-regular fa-heart'}}"></i>
+              </button>
+            </td>
+            <td class="py-3 px-2 text-center text-slate-400 font-mono">${{idx + 1}}</td>
+            <td class="py-3 px-3 text-slate-600 font-mono whitespace-nowrap">
+              ${{d['日期'].replace('至', '<br>至 ')}}
+              ${{isToday ? '<br><span class="text-[9px] px-1.5 rounded bg-amber-500 text-white font-bold">今日</span>' : ''}}
+            </td>
             <td class="py-3 px-4">
               <a href="javascript:void(0)" onclick="openModal(${{d['序號']}})" class="font-semibold text-slate-900 hover:text-indigo-600 transition line-clamp-2">
                 ${{d['研習名稱']}}
@@ -471,12 +821,15 @@ html_template = f'''<!DOCTYPE html>
                 <span><i class="fa-solid fa-location-dot mr-1 text-slate-300"></i>${{d['研習地點'] || '線上教室'}}</span>
               </div>
             </td>
-            <td class="py-3 px-3 text-center whitespace-nowrap">${{getModeBadge(d['線上/實體'])}}</td>
+            <td class="py-3 px-2 text-center whitespace-nowrap">${{getModeBadge(d['線上/實體'])}}</td>
             <td class="py-3 px-3">${{getCategoryTags(d['上述主題分類'])}}</td>
             <td class="py-3 px-3 font-medium text-slate-800">${{d['講師'] || '<span class="text-slate-300">-</span>'}}</td>
             <td class="py-3 px-3 text-slate-600 text-[11px]">${{d['辦理單位'] || '<span class="text-slate-300">-</span>'}}</td>
             <td class="py-3 px-3 text-center whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5">
+                <a href="${{calUrl}}" target="_blank" title="加到 Google 行事曆" class="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition">
+                  <i class="fa-solid fa-calendar-plus"></i>
+                </a>
                 ${{meetBtn}}
                 <button onclick="openModal(${{d['序號']}})" title="查看大綱細節" class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 transition">
                   <i class="fa-solid fa-file-lines"></i>
@@ -490,48 +843,6 @@ html_template = f'''<!DOCTYPE html>
         `;
       }});
       tbody.innerHTML = tableHtml;
-
-      // Mobile cards
-      let cardsHtml = '';
-      filteredList.forEach((d, idx) => {{
-        cardsHtml += `
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-mono text-slate-400">#${{idx + 1}}</span>
-                ${{getModeBadge(d['線上/實體'])}}
-              </div>
-              <span class="text-[11px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded">${{d['日期'].split('至')[0]}}</span>
-            </div>
-            
-            <h4 class="font-bold text-slate-900 text-sm leading-snug cursor-pointer hover:text-indigo-600" onclick="openModal(${{d['序號']}})">
-              ${{d['研習名稱']}}
-            </h4>
-
-            <div class="flex flex-wrap gap-1">
-              ${{getCategoryTags(d['上述主題分類'])}}
-            </div>
-
-            <div class="text-xs text-slate-600 space-y-1 bg-slate-50 p-2.5 rounded-lg">
-              <div><strong class="text-slate-400 font-medium">講師：</strong>${{d['講師'] || '無'}}</div>
-              <div><strong class="text-slate-400 font-medium">單位：</strong>${{d['辦理單位']}}</div>
-              <div><strong class="text-slate-400 font-medium">地點：</strong>${{d['研習地點'] || '線上教室'}}</div>
-            </div>
-
-            <div class="flex items-center justify-between pt-1">
-              <button onclick="openModal(${{d['序號']}})" class="text-xs font-medium text-indigo-600 hover:text-indigo-800">
-                <i class="fa-solid fa-circle-info mr-1"></i>查看大綱
-              </button>
-              <a href="${{d['研習報名網址']}}" target="_blank"
-                 class="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5">
-                <span>報名</span>
-                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-              </a>
-            </div>
-          </div>
-        `;
-      }});
-      cardsContainer.innerHTML = cardsHtml;
     }}
 
     function openModal(id) {{
@@ -546,10 +857,18 @@ html_template = f'''<!DOCTYPE html>
       document.getElementById('modal-outline').innerText = item['研習大綱'] || '無詳細簡介與課程表';
       document.getElementById('modal-reg-btn').href = item['研習報名網址'];
 
-      // Mode Badge
+      const todayBadge = document.getElementById('modal-today-badge');
+      if (isSeminarToday(item)) {{
+        todayBadge.classList.remove('hidden');
+      }} else {{
+        todayBadge.classList.add('hidden');
+      }}
+
+      const calUrl = generateCalendarUrl(item);
+      document.getElementById('modal-cal-btn').onclick = () => window.open(calUrl, '_blank');
+
       document.getElementById('modal-mode-badge').innerHTML = getModeBadge(item['線上/實體']);
 
-      // Meet wrapper
       const meetWrapper = document.getElementById('modal-meet-wrapper');
       const meetContent = document.getElementById('modal-meet-content');
       if (item['meet網址']) {{
@@ -570,12 +889,12 @@ html_template = f'''<!DOCTYPE html>
       document.getElementById('detail-modal').classList.add('hidden');
     }}
 
-    // Close modal on Escape
     window.addEventListener('keydown', e => {{
       if (e.key === 'Escape') closeModal();
     }});
 
     // Initialize
+    updateKpis();
     render();
   </script>
 </body>
@@ -585,4 +904,4 @@ html_template = f'''<!DOCTYPE html>
 with open('index.html', 'w', encoding='utf-8') as f:
     f.write(html_template)
 
-print('Generated index.html successfully!')
+print('Generated enhanced index.html with Cards View & Features successfully!')
