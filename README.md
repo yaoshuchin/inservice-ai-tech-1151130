@@ -2,6 +2,9 @@
 
 本專案自動抓取並整合臺灣「教育部全國教師在職進修資訊網」（inservice.edu.tw）在 115 年 11 月 30 日至 115 年 12 月 6 日期間，涵蓋 **AI、Canva、Notion、Gemini、影音、科技、生活科技、資訊科技** 等主題之所有教師研習活動。
 
+🌐 **線上互動導覽網頁**：[https://yaoshuchin.github.io/inservice-ai-tech-1151130/](https://yaoshuchin.github.io/inservice-ai-tech-1151130/)  
+📂 **Google 雲端硬碟 Excel**：[全國教師在職進修研習_1151130_1151206.xlsx](https://docs.google.com/spreadsheets/d/1507A_o9WlqxfMZGJdm8Fa0a9Je-v48Iy/edit?usp=drivesdk)
+
 ---
 
 ## 📊 研習數據統計
