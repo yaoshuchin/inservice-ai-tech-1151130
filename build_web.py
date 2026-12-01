@@ -56,7 +56,7 @@ html_template = f'''<!DOCTYPE html>
               <i class="fa-regular fa-calendar mr-1"></i>115/11/30 ~ 115/12/06
             </span>
             <span id="today-indicator" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-medium">
-              <i class="fa-solid fa-clock mr-1"></i>今日：115/11/30
+              <i class="fa-solid fa-clock mr-1"></i>今日載入中...
             </span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2.5">
@@ -417,8 +417,28 @@ html_template = f'''<!DOCTYPE html>
   <script>
     const SEMINAR_DATA = {json_str};
 
-    // Target reference date for "Today" (115/11/30)
-    const TARGET_TODAY_STR = '2026/11/30';
+    // Dynamically compute Today's date from browser local time
+    function getTodayInfo() {{
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = now.getMonth() + 1;
+      const d = now.getDate();
+      const rocYear = y - 1911;
+      return {{
+        y, m, d,
+        rocStr: `${{rocYear}}/${{m}}/${{d}}`,
+        rocPadStr: `${{rocYear}}/${{String(m).padStart(2, '0')}}/${{String(d).padStart(2, '0')}}`,
+        numVal: y * 10000 + m * 100 + d
+      }};
+    }}
+
+    const TODAY_INFO = getTodayInfo();
+
+    // Update header today indicator immediately
+    const todayIndicatorEl = document.getElementById('today-indicator');
+    if (todayIndicatorEl) {{
+      todayIndicatorEl.innerHTML = `<i class="fa-solid fa-clock mr-1"></i>今日：${{TODAY_INFO.rocPadStr}}`;
+    }}
 
     // Local Storage for Favorites
     let favorites = [];
@@ -436,9 +456,20 @@ html_template = f'''<!DOCTYPE html>
     let onlyFav = false;
     let filteredList = [...SEMINAR_DATA];
 
+    function parseDateNums(dateStr) {{
+      if (!dateStr) return [];
+      const matches = [...dateStr.matchAll(/(\\d{{4}})[\\/\\-](\\d{{1,2}})[\\/\\-](\\d{{1,2}})/g)];
+      return matches.map(m => parseInt(m[1], 10) * 10000 + parseInt(m[2], 10) * 100 + parseInt(m[3], 10));
+    }}
+
     function isSeminarToday(d) {{
-      const dateText = d['日期'] || '';
-      return dateText.includes(TARGET_TODAY_STR) || dateText.includes('11/30');
+      const nums = parseDateNums(d['日期']);
+      if (nums.length >= 2) {{
+        return TODAY_INFO.numVal >= nums[0] && TODAY_INFO.numVal <= nums[1];
+      }} else if (nums.length === 1) {{
+        return TODAY_INFO.numVal === nums[0];
+      }}
+      return false;
     }}
 
     function isSeminarFavorited(id) {{
@@ -499,7 +530,7 @@ html_template = f'''<!DOCTYPE html>
 
       if (onlyToday) {{
         notice.classList.remove('hidden');
-        text.innerHTML = '<span class="font-bold text-amber-700">正在篩選：📅 僅顯示今日 (115/11/30) 研習活動</span>';
+        text.innerHTML = `<span class="font-bold text-amber-700">正在篩選：📅 僅顯示今日 (${{TODAY_INFO.rocPadStr}}) 研習活動</span>`;
         btnToday.classList.add('bg-amber-500', 'text-white', 'border-amber-600');
         btnToday.classList.remove('bg-amber-50', 'text-amber-800');
       }} else {{
@@ -616,8 +647,16 @@ html_template = f'''<!DOCTYPE html>
         // Mode filter
         if (mode && d['線上/實體'] !== mode) return false;
 
-        // Specific date filter
-        if (dateFilter && !d['日期'].includes(dateFilter)) return false;
+        // Specific date filter (supports single-day and multi-day ranges)
+        if (dateFilter) {{
+          const targetNums = parseDateNums(dateFilter);
+          const itemNums = parseDateNums(d['日期']);
+          if (targetNums.length > 0 && itemNums.length >= 2) {{
+            if (targetNums[0] < itemNums[0] || targetNums[0] > itemNums[1]) return false;
+          }} else if (!d['日期'].includes(dateFilter)) {{
+            return false;
+          }}
+        }}
 
         // Search query
         if (q) {{
