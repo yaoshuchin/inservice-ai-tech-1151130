@@ -202,6 +202,22 @@ html_template = f'''<!DOCTYPE html>
             <span>媒體素養講座</span>
             <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-media">16</span>
           </button>
+
+          <!-- Category 6: AI線上研習 (有實際meet/直播網址) -->
+          <button id="cat-ai-online" onclick="setCategory('ai-online')"
+                  class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-video text-emerald-600"></i>
+            <span>AI線上研習</span>
+            <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-ai-online">0</span>
+          </button>
+
+          <!-- Category 7: mail通知 (待通知/Mail寄發網址) -->
+          <button id="cat-mail" onclick="setCategory('mail')"
+                  class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-envelope text-amber-600"></i>
+            <span>mail通知</span>
+            <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-mail">0</span>
+          </button>
         </div>
 
         <!-- RIGHT: View Mode Switcher (Card vs List) + Quick Filter Toggles -->
@@ -593,6 +609,8 @@ html_template = f'''<!DOCTYPE html>
         return ['科技', '生活科技', '資訊科技'].some(k => c.includes(k)) || ['科技', '生活科技', '資訊科技', '資科', '生科'].some(k => n.includes(k));
       }}).length;
       const mediaCount = SEMINAR_DATA.filter(d => d['來源'] === '媒體素養講座' || (d['上述主題分類'] && d['上述主題分類'].includes('媒體素養'))).length;
+      const aiOnlineCount = SEMINAR_DATA.filter(d => isAiItem(d) && hasActualMeetUrl(d)).length;
+      const mailCount = SEMINAR_DATA.filter(d => isAiItem(d) && (d['meet網址'] || '').trim() && !hasActualMeetUrl(d)).length;
 
       document.getElementById('kpi-all').innerText = allCount;
       document.getElementById('badge-all').innerText = allCount;
@@ -603,6 +621,21 @@ html_template = f'''<!DOCTYPE html>
       document.getElementById('badge-tech').innerText = techCount;
       const badgeMedia = document.getElementById('badge-media');
       if (badgeMedia) badgeMedia.innerText = mediaCount;
+      const badgeAiOnline = document.getElementById('badge-ai-online');
+      if (badgeAiOnline) badgeAiOnline.innerText = aiOnlineCount;
+      const badgeMail = document.getElementById('badge-mail');
+      if (badgeMail) badgeMail.innerText = mailCount;
+    }}
+
+    function isAiItem(d) {{
+      return (d['上述主題分類'] && d['上述主題分類'].includes('AI')) ||
+             (d['研習名稱'] || '').toUpperCase().includes('AI') ||
+             (d['研習名稱'] || '').includes('人工智慧');
+    }}
+
+    function hasActualMeetUrl(d) {{
+      const m = (d['meet網址'] || '').trim();
+      return m.includes('http://') || m.includes('https://');
     }}
 
     // Switch Category Tab (全部 / AI / 線上 / 科技)
@@ -668,6 +701,10 @@ html_template = f'''<!DOCTYPE html>
         }});
       }} else if (currentCategory === 'media') {{
         return SEMINAR_DATA.filter(d => d['來源'] === '媒體素養講座' || (d['上述主題分類'] && d['上述主題分類'].includes('媒體素養')));
+      }} else if (currentCategory === 'ai-online') {{
+        return SEMINAR_DATA.filter(d => isAiItem(d) && hasActualMeetUrl(d));
+      }} else if (currentCategory === 'mail') {{
+        return SEMINAR_DATA.filter(d => isAiItem(d) && (d['meet網址'] || '').trim() && !hasActualMeetUrl(d));
       }}
       return SEMINAR_DATA;
     }}

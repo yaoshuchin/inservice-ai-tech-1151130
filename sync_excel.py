@@ -38,12 +38,34 @@ sheet5_data = [
     if d.get('來源') == '媒體素養講座' or '媒體素養' in (d.get('上述主題分類') or '')
 ]
 
+def is_ai_item(d):
+    return (
+        'AI' in (d.get('上述主題分類') or '')
+        or 'AI' in (d.get('研習名稱') or '').upper()
+        or '人工智慧' in (d.get('研習名稱') or '')
+    )
+
+def has_actual_url(d):
+    m = (d.get('meet網址') or '').strip()
+    return 'http://' in m or 'https://' in m
+
+sheet6_data = [
+    d for d in all_data_sorted
+    if is_ai_item(d) and has_actual_url(d)
+]
+sheet7_data = [
+    d for d in all_data_sorted
+    if is_ai_item(d) and (d.get('meet網址') or '').strip() and not has_actual_url(d)
+]
+
 print("=== 同步 Excel 各工作表筆數 ===")
 print(f"  1. 以上全部: {len(sheet1_data)} 筆")
 print(f"  2. AI: {len(sheet2_data)} 筆")
 print(f"  3. 線上研習: {len(sheet3_data)} 筆")
 print(f"  4. 科技、生活科技、資訊科技: {len(sheet4_data)} 筆")
 print(f"  5. 媒體素養講座: {len(sheet5_data)} 筆")
+print(f"  6. AI線上研習: {len(sheet6_data)} 筆")
+print(f"  7. mail通知: {len(sheet7_data)} 筆")
 
 output_filename = "全國教師在職進修研習_1151130_1160103_總表.xlsx"
 excel_path = os.path.join(os.path.abspath('.'), output_filename)
@@ -76,6 +98,8 @@ sheets_to_create = [
     ("線上研習", sheet3_data),
     ("科技、生活科技、資訊科技", sheet4_data),
     ("媒體素養講座", sheet5_data),
+    ("AI線上研習", sheet6_data),
+    ("mail通知", sheet7_data),
 ]
 
 col_widths = {
