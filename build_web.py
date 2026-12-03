@@ -10,11 +10,13 @@ html_template = f'''<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>全國教師在職進修研習導覽系統 (115/11/30 ~ 115/12/06)</title>
+  <title>全國教師在職進修研習導覽系統 (115/11/30 ~ 116/01/03)</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- QRCode JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
     body {{
@@ -218,6 +220,13 @@ html_template = f'''<!DOCTYPE html>
             <span>mail通知</span>
             <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-mail">0</span>
           </button>
+
+          <!-- Category 8: 二維碼與縮網址 (含備用) -->
+          <button id="cat-share" onclick="setCategory('share')"
+                  class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-qrcode text-indigo-600"></i>
+            <span>QR碼與縮網址</span>
+          </button>
         </div>
 
         <!-- RIGHT: View Mode Switcher (Card vs List) + Quick Filter Toggles -->
@@ -289,29 +298,27 @@ html_template = f'''<!DOCTYPE html>
             <option value="混成">僅看混成</option>
           </select>
 
-          <!-- Date Range Search (日期區間檢索) -->
-          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
-            <i class="fa-regular fa-calendar text-slate-400 text-xs"></i>
-            <input type="date" id="date-start" onchange="handleSearch()" title="起始日期"
-                   class="bg-transparent text-xs font-medium text-slate-700 focus:outline-none w-[112px]" />
-            <span class="text-slate-400 text-xs">~</span>
-            <input type="date" id="date-end" onchange="handleSearch()" title="結束日期"
-                   class="bg-transparent text-xs font-medium text-slate-700 focus:outline-none w-[112px]" />
-            <button id="clear-date-btn" onclick="clearDateRange()" title="清除日期"
-                    class="hidden text-slate-400 hover:text-rose-500 transition ml-0.5">
-              <i class="fa-solid fa-circle-xmark text-xs"></i>
-            </button>
-          </div>
+          <!-- Interactive Calendar Picker Button (月曆點選日期) -->
+          <button id="btn-calendar-toggle" onclick="toggleCalendarPanel()"
+                  class="px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-semibold transition flex items-center gap-1.5">
+            <i class="fa-regular fa-calendar-days text-indigo-600"></i>
+            <span id="calendar-btn-label">月曆選日</span>
+          </button>
+          <button id="clear-date-btn" onclick="clearCalendarDate()" title="清除日期篩選"
+                  class="hidden px-2.5 py-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 text-xs font-semibold transition flex items-center gap-1">
+            <i class="fa-solid fa-xmark"></i>
+            <span>清除日期</span>
+          </button>
 
           <!-- Result Counter -->
           <div class="text-xs text-slate-500 whitespace-nowrap px-1">
-            共 <span id="filtered-count" class="font-bold text-indigo-600">256</span> 筆
+            共 <span id="filtered-count" class="font-bold text-indigo-600">862</span> 筆
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Active Filter Notice (if today or fav active) -->
+    <!-- Active Filter Notice (if today, calendar date, or fav active) -->
     <div id="filter-notice" class="hidden mb-4 p-3 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between text-xs text-indigo-800">
       <div class="flex items-center gap-2">
         <i class="fa-solid fa-filter text-indigo-500"></i>
@@ -320,6 +327,144 @@ html_template = f'''<!DOCTYPE html>
       <button onclick="resetSubFilters()" class="text-indigo-600 hover:text-indigo-900 font-semibold underline">
         清除特殊篩選
       </button>
+    </div>
+
+    <!-- Interactive Monthly Calendar Panel (點選日期切換研習) -->
+    <div id="calendar-panel" class="hidden mb-5 bg-white rounded-2xl shadow-sm border border-indigo-200 p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2">
+          <button onclick="shiftCalendarMonth(-1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
+            <i class="fa-solid fa-chevron-left text-xs"></i>
+          </button>
+          <h3 id="calendar-month-title" class="text-sm sm:text-base font-bold text-slate-800 min-w-[170px] text-center"></h3>
+          <button onclick="shiftCalendarMonth(1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
+            <i class="fa-solid fa-chevron-right text-xs"></i>
+          </button>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <button onclick="jumpCalendarToToday()" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 font-semibold transition">
+            <i class="fa-solid fa-calendar-day mr-1"></i>點選今日
+          </button>
+          <button onclick="clearCalendarDate()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-semibold transition">
+            顯示全部日期
+          </button>
+          <button onclick="toggleCalendarPanel()" class="px-2.5 py-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+            <i class="fa-solid fa-chevron-up"></i> 收合
+          </button>
+        </div>
+      </div>
+      <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-bold text-slate-400 mb-1.5">
+        <div class="text-rose-500">日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div class="text-indigo-500">六</div>
+      </div>
+      <div id="calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+    </div>
+
+    <!-- PRESENTATION CONTAINER 3: QR Code & Short URLs Share Tab (含備用) -->
+    <div id="container-share" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+        <div class="flex items-center gap-2.5 mb-4">
+          <span class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-base">
+            <i class="fa-solid fa-link"></i>
+          </span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">網站短網址與備用連結</h2>
+            <p class="text-xs text-slate-500">提供主縮網址與多組備用縮網址，方便教師群組分享與簡報投影</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Main URL -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[11px] font-bold text-slate-500 block">🌐 原始完整網址（GitHub Pages）</span>
+              <a href="https://yaoshuchin.github.io/inservice-ai-tech-1151130/" target="_blank" class="text-xs font-mono text-indigo-600 hover:underline truncate block">
+                https://yaoshuchin.github.io/inservice-ai-tech-1151130/
+              </a>
+            </div>
+            <button onclick="copyShareUrl('https://yaoshuchin.github.io/inservice-ai-tech-1151130/', this)"
+                    class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+              複製
+            </button>
+          </div>
+
+          <!-- Primary Short URL -->
+          <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[11px] font-bold text-emerald-700 block">⚡ 主要縮網址（TinyURL）</span>
+              <a href="https://tinyurl.com/2azqfl4t" target="_blank" class="text-sm font-mono font-bold text-emerald-800 hover:underline truncate block">
+                https://tinyurl.com/2azqfl4t
+              </a>
+            </div>
+            <button onclick="copyShareUrl('https://tinyurl.com/2azqfl4t', this)"
+                    class="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+              複製
+            </button>
+          </div>
+
+          <!-- Backup Short URL 1 -->
+          <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[11px] font-bold text-amber-700 block">🛡️ 備用縮網址 1（is.gd）</span>
+              <a href="https://is.gd/6cyX3e" target="_blank" class="text-sm font-mono font-bold text-amber-800 hover:underline truncate block">
+                https://is.gd/6cyX3e
+              </a>
+            </div>
+            <button onclick="copyShareUrl('https://is.gd/6cyX3e', this)"
+                    class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition">
+              複製
+            </button>
+          </div>
+
+          <!-- Backup Short URL 2 -->
+          <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="text-[11px] font-bold text-sky-700 block">🛡️ 備用縮網址 2（v.gd）</span>
+              <a href="https://v.gd/IlwcF3" target="_blank" class="text-sm font-mono font-bold text-sky-800 hover:underline truncate block">
+                https://v.gd/IlwcF3
+              </a>
+            </div>
+            <button onclick="copyShareUrl('https://v.gd/IlwcF3', this)"
+                    class="shrink-0 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">
+              複製
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR Codes Grid (Primary + Backup) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Primary QR Code -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col items-center text-center">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700 mb-3">
+            📱 主要二維碼（本機即時生成・完整網址）
+          </span>
+          <div id="qrcode-primary" class="p-4 bg-white rounded-2xl border-2 border-indigo-100 shadow-inner mb-3"></div>
+          <p class="text-xs text-slate-500 mb-3 font-mono break-all">https://yaoshuchin.github.io/inservice-ai-tech-1151130/</p>
+          <button onclick="downloadPrimaryQR()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-download"></i>
+            <span>下載主 QR Code 圖片</span>
+          </button>
+        </div>
+
+        <!-- Backup QR Code -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col items-center text-center">
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 mb-3">
+            🛡️ 備用二維碼（雲端備援・縮網址專用）
+          </span>
+          <div class="p-4 bg-white rounded-2xl border-2 border-emerald-100 shadow-inner mb-3">
+            <img id="qrcode-backup-img"
+                 src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https%3A%2F%2Ftinyurl.com%2F2azqfl4t"
+                 onerror="this.onerror=null; this.src='https://quickchart.io/qr?size=200&text=https%3A%2F%2Ftinyurl.com%2F2azqfl4t';"
+                 alt="備用 QR Code" class="w-[200px] h-[200px]" />
+          </div>
+          <p class="text-xs text-slate-500 mb-3 font-mono">https://tinyurl.com/2azqfl4t</p>
+          <a href="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=https%3A%2F%2Ftinyurl.com%2F2azqfl4t" target="_blank" download="qrcode-backup.png"
+             class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-up-right-from-square"></i>
+            <span>開啟高解析備用 QR Code</span>
+          </a>
+        </div>
+      </div>
     </div>
 
     <!-- PRESENTATION CONTAINER 1: Cards View (卡片式) -->
@@ -485,6 +630,9 @@ html_template = f'''<!DOCTYPE html>
     let currentViewMode = 'cards'; // 'cards' (卡片式) or 'list' (條列式)
     let onlyToday = false;
     let onlyFav = false;
+    let selectedCalendarDateNum = null;
+    let calViewYear = TODAY_INFO.y;
+    let calViewMonth = TODAY_INFO.m;
     let filteredList = [...SEMINAR_DATA];
 
     function parseDateNums(dateStr) {{
@@ -525,7 +673,10 @@ html_template = f'''<!DOCTYPE html>
 
     function toggleTodayFilter() {{
       onlyToday = !onlyToday;
-      if (onlyToday) onlyFav = false;
+      if (onlyToday) {{
+        onlyFav = false;
+        selectedCalendarDateNum = null;
+      }}
       updateFilterNotice();
       handleSearch();
     }}
@@ -540,6 +691,7 @@ html_template = f'''<!DOCTYPE html>
     function resetSubFilters() {{
       onlyToday = false;
       onlyFav = false;
+      selectedCalendarDateNum = null;
       updateFilterNotice();
       handleSearch();
     }}
@@ -548,17 +700,67 @@ html_template = f'''<!DOCTYPE html>
       document.getElementById('search-input').value = '';
       document.getElementById('mode-filter').value = '';
       document.getElementById('week-filter').value = '';
-      document.getElementById('date-start').value = '';
-      document.getElementById('date-end').value = '';
       onlyToday = false;
       onlyFav = false;
+      selectedCalendarDateNum = null;
       setCategory('all');
     }}
 
-    function clearDateRange() {{
-      document.getElementById('date-start').value = '';
-      document.getElementById('date-end').value = '';
+    function toggleCalendarPanel() {{
+      const panel = document.getElementById('calendar-panel');
+      if (panel) {{
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden')) {{
+          renderCalendar();
+        }}
+      }}
+    }}
+
+    function shiftCalendarMonth(delta) {{
+      calViewMonth += delta;
+      if (calViewMonth > 12) {{
+        calViewMonth = 1;
+        calViewYear += 1;
+      }} else if (calViewMonth < 1) {{
+        calViewMonth = 12;
+        calViewYear -= 1;
+      }}
+      renderCalendar();
+    }}
+
+    function selectCalendarDate(numVal) {{
+      if (selectedCalendarDateNum === numVal) {{
+        selectedCalendarDateNum = null;
+      }} else {{
+        selectedCalendarDateNum = numVal;
+        onlyToday = false;
+      }}
+      if (currentCategory === 'share') currentCategory = 'all';
+      updateFilterNotice();
       handleSearch();
+    }}
+
+    function clearCalendarDate() {{
+      selectedCalendarDateNum = null;
+      updateFilterNotice();
+      handleSearch();
+    }}
+
+    function jumpCalendarToToday() {{
+      calViewYear = TODAY_INFO.y;
+      calViewMonth = TODAY_INFO.m;
+      selectedCalendarDateNum = TODAY_INFO.numVal;
+      onlyToday = false;
+      if (currentCategory === 'share') currentCategory = 'all';
+      updateFilterNotice();
+      handleSearch();
+    }}
+
+    function numToRocStr(numVal) {{
+      const y = Math.floor(numVal / 10000) - 1911;
+      const m = String(Math.floor((numVal % 10000) / 100)).padStart(2, '0');
+      const d = String(numVal % 100).padStart(2, '0');
+      return `${{y}}/${{m}}/${{d}}`;
     }}
 
     function updateFilterNotice() {{
@@ -566,10 +768,14 @@ html_template = f'''<!DOCTYPE html>
       const text = document.getElementById('filter-notice-text');
       const btnToday = document.getElementById('btn-today-toggle');
       const btnFav = document.getElementById('btn-fav-toggle');
+      const btnCal = document.getElementById('btn-calendar-toggle');
+      const calLabel = document.getElementById('calendar-btn-label');
+      const clearDateBtn = document.getElementById('clear-date-btn');
+
+      const notices = [];
 
       if (onlyToday) {{
-        notice.classList.remove('hidden');
-        text.innerHTML = `<span class="font-bold text-amber-700">正在篩選：📅 僅顯示今日 (${{TODAY_INFO.rocPadStr}}) 研習活動</span>`;
+        notices.push(`<span class="font-bold text-amber-700">📅 今日 (${{TODAY_INFO.rocPadStr}}) 研習</span>`);
         btnToday.classList.add('bg-amber-500', 'text-white', 'border-amber-600');
         btnToday.classList.remove('bg-amber-50', 'text-amber-800');
       }} else {{
@@ -577,9 +783,26 @@ html_template = f'''<!DOCTYPE html>
         btnToday.classList.add('bg-amber-50', 'text-amber-800');
       }}
 
+      if (selectedCalendarDateNum) {{
+        const rocDate = numToRocStr(selectedCalendarDateNum);
+        notices.push(`<span class="font-bold text-indigo-700">📆 月曆指定日期：${{rocDate}}</span>`);
+        if (calLabel) calLabel.innerText = rocDate;
+        if (btnCal) {{
+          btnCal.classList.add('bg-indigo-600', 'text-white', 'border-indigo-700');
+          btnCal.classList.remove('bg-indigo-50', 'text-indigo-800');
+        }}
+        if (clearDateBtn) clearDateBtn.classList.remove('hidden');
+      }} else {{
+        if (calLabel) calLabel.innerText = '月曆選日';
+        if (btnCal) {{
+          btnCal.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-700');
+          btnCal.classList.add('bg-indigo-50', 'text-indigo-800');
+        }}
+        if (clearDateBtn) clearDateBtn.classList.add('hidden');
+      }}
+
       if (onlyFav) {{
-        notice.classList.remove('hidden');
-        text.innerHTML = '<span class="font-bold text-rose-700">正在篩選：💖 僅顯示我的最愛收藏研習</span>';
+        notices.push('<span class="font-bold text-rose-700">💖 我的最愛收藏</span>');
         btnFav.classList.add('bg-rose-500', 'text-white', 'border-rose-600');
         btnFav.classList.remove('bg-rose-50', 'text-rose-800');
       }} else {{
@@ -587,7 +810,10 @@ html_template = f'''<!DOCTYPE html>
         btnFav.classList.add('bg-rose-50', 'text-rose-800');
       }}
 
-      if (!onlyToday && !onlyFav) {{
+      if (notices.length > 0) {{
+        notice.classList.remove('hidden');
+        text.innerHTML = '正在篩選：' + notices.join(' ｜ ') + '（可點選上方分類切換）';
+      }} else {{
         notice.classList.add('hidden');
       }}
     }}
@@ -679,63 +905,93 @@ html_template = f'''<!DOCTYPE html>
       render();
     }}
 
-    function getCategoryDataset() {{
-      if (currentCategory === 'ai') {{
+    function getCategoryDatasetFor(cat) {{
+      if (cat === 'ai') {{
         return SEMINAR_DATA.filter(d => 
           (d['上述主題分類'] && d['上述主題分類'].includes('AI')) || 
           d['研習名稱'].toUpperCase().includes('AI') || 
           d['研習名稱'].includes('人工智慧')
         );
-      }} else if (currentCategory === 'online') {{
+      }} else if (cat === 'online') {{
         return SEMINAR_DATA.filter(d => 
           d['線上/實體'] === '線上' || 
           d['線上/實體'] === '混成' || 
           (d['meet網址'] && d['meet網址'].trim().length > 0)
         );
-      }} else if (currentCategory === 'tech') {{
+      }} else if (cat === 'tech') {{
         return SEMINAR_DATA.filter(d => {{
           const c = d['上述主題分類'] || '';
           const n = d['研習名稱'] || '';
           return ['科技', '生活科技', '資訊科技'].some(k => c.includes(k)) ||
                  ['科技', '生活科技', '資訊科技', '資科', '生科'].some(k => n.includes(k));
         }});
-      }} else if (currentCategory === 'media') {{
+      }} else if (cat === 'media') {{
         return SEMINAR_DATA.filter(d => d['來源'] === '媒體素養講座' || (d['上述主題分類'] && d['上述主題分類'].includes('媒體素養')));
-      }} else if (currentCategory === 'ai-online') {{
+      }} else if (cat === 'ai-online') {{
         return SEMINAR_DATA.filter(d => isAiItem(d) && hasActualMeetUrl(d));
-      }} else if (currentCategory === 'mail') {{
+      }} else if (cat === 'mail') {{
         return SEMINAR_DATA.filter(d => isAiItem(d) && (d['meet網址'] || '').trim() && !hasActualMeetUrl(d));
       }}
       return SEMINAR_DATA;
     }}
 
+    function getCategoryDataset() {{
+      return getCategoryDatasetFor(currentCategory);
+    }}
+
+    function applyDateAndFavFilters(list) {{
+      return list.filter(d => {{
+        if (onlyFav && !isSeminarFavorited(d['序號'])) return false;
+        if (onlyToday && !isSeminarToday(d)) return false;
+        if (selectedCalendarDateNum) {{
+          const itemNums = parseDateNums(d['日期']);
+          if (itemNums.length === 0) return false;
+          const itemStart = itemNums[0];
+          const itemEnd = itemNums.length >= 2 ? itemNums[1] : itemNums[0];
+          if (selectedCalendarDateNum < itemStart || selectedCalendarDateNum > itemEnd) return false;
+        }}
+        return true;
+      }});
+    }}
+
+    function updateDynamicTabBadges() {{
+      const cats = [
+        ['all', 'badge-all'],
+        ['ai', 'badge-ai'],
+        ['online', 'badge-online'],
+        ['tech', 'badge-tech'],
+        ['media', 'badge-media'],
+        ['ai-online', 'badge-ai-online'],
+        ['mail', 'badge-mail'],
+      ];
+      cats.forEach(([cat, elId]) => {{
+        const el = document.getElementById(elId);
+        if (el) {{
+          el.innerText = applyDateAndFavFilters(getCategoryDatasetFor(cat)).length;
+        }}
+      }});
+    }}
+
     function handleSearch() {{
+      updateDynamicTabBadges();
+
+      if (currentCategory === 'share') {{
+        render();
+        return;
+      }}
+
       const baseList = getCategoryDataset();
       const q = document.getElementById('search-input').value.trim().toLowerCase();
       const mode = document.getElementById('mode-filter').value;
       const weekRange = document.getElementById('week-filter').value;
-      const dateStart = document.getElementById('date-start').value;
-      const dateEnd = document.getElementById('date-end').value;
 
       const clearBtn = document.getElementById('clear-search');
       if (q) clearBtn.classList.remove('hidden');
       else clearBtn.classList.add('hidden');
 
-      const clearDateBtn = document.getElementById('clear-date-btn');
-      if (dateStart || dateEnd) clearDateBtn.classList.remove('hidden');
-      else clearDateBtn.classList.add('hidden');
-
-      const startNums = dateStart ? parseDateNums(dateStart) : [];
-      const endNums = dateEnd ? parseDateNums(dateEnd) : [];
       const weekParts = weekRange ? weekRange.split('_').map(Number) : [];
 
-      filteredList = baseList.filter(d => {{
-        // Favorite filter
-        if (onlyFav && !isSeminarFavorited(d['序號'])) return false;
-
-        // Today filter
-        if (onlyToday && !isSeminarToday(d)) return false;
-
+      filteredList = applyDateAndFavFilters(baseList).filter(d => {{
         // Mode filter
         if (mode && d['線上/實體'] !== mode) return false;
 
@@ -746,16 +1002,6 @@ html_template = f'''<!DOCTYPE html>
           const itemStart = itemNums[0];
           const itemEnd = itemNums.length >= 2 ? itemNums[1] : itemNums[0];
           if (itemEnd < weekParts[0] || itemStart > weekParts[1]) return false;
-        }}
-
-        // Date range filter (supports start date, end date, and multi-day seminar overlap)
-        if (startNums.length > 0 || endNums.length > 0) {{
-          const itemNums = parseDateNums(d['日期']);
-          if (itemNums.length === 0) return false;
-          const itemStart = itemNums[0];
-          const itemEnd = itemNums.length >= 2 ? itemNums[1] : itemNums[0];
-          if (startNums.length > 0 && itemEnd < startNums[0]) return false;
-          if (endNums.length > 0 && itemStart > endNums[0]) return false;
         }}
 
         // Search query
@@ -773,6 +1019,11 @@ html_template = f'''<!DOCTYPE html>
         }}
         return true;
       }});
+
+      const calPanel = document.getElementById('calendar-panel');
+      if (calPanel && !calPanel.classList.contains('hidden')) {{
+        renderCalendar();
+      }}
 
       render();
     }}
@@ -836,9 +1087,20 @@ html_template = f'''<!DOCTYPE html>
     function render() {{
       const cardsContainer = document.getElementById('container-cards');
       const listContainer = document.getElementById('container-list');
+      const shareContainer = document.getElementById('container-share');
       const tbody = document.getElementById('table-body');
       const emptyState = document.getElementById('empty-state');
       const counter = document.getElementById('filtered-count');
+
+      if (currentCategory === 'share') {{
+        cardsContainer.classList.add('hidden');
+        listContainer.classList.add('hidden');
+        emptyState.classList.add('hidden');
+        if (shareContainer) shareContainer.classList.remove('hidden');
+        return;
+      }} else {{
+        if (shareContainer) shareContainer.classList.add('hidden');
+      }}
 
       counter.innerText = filteredList.length;
 
@@ -1149,9 +1411,115 @@ html_template = f'''<!DOCTYPE html>
       }});
     }}
 
+    function renderCalendar() {{
+      const titleEl = document.getElementById('calendar-month-title');
+      const gridEl = document.getElementById('calendar-grid');
+      if (!titleEl || !gridEl) return;
+
+      const rocYear = calViewYear - 1911;
+      titleEl.innerText = `${{calViewYear}}年 ${{calViewMonth}}月（民國${{rocYear}}年）`;
+
+      const firstDay = new Date(calViewYear, calViewMonth - 1, 1);
+      const startDow = firstDay.getDay();
+      const daysInMonth = new Date(calViewYear, calViewMonth, 0).getDate();
+
+      // Count seminars per day in this month (respecting current category or all if on share)
+      const baseForCal = currentCategory === 'share' ? SEMINAR_DATA : getCategoryDataset();
+      const dayCounts = {{}};
+      for (let day = 1; day <= daysInMonth; day++) {{
+        const numVal = calViewYear * 10000 + calViewMonth * 100 + day;
+        dayCounts[day] = baseForCal.filter(d => {{
+          const nums = parseDateNums(d['日期']);
+          if (nums.length === 0) return false;
+          const s = nums[0];
+          const e = nums.length >= 2 ? nums[1] : nums[0];
+          return numVal >= s && numVal <= e;
+        }}).length;
+      }}
+
+      let html = '';
+      for (let i = 0; i < startDow; i++) {{
+        html += '<div class="h-14 rounded-xl bg-slate-50/40"></div>';
+      }}
+
+      for (let day = 1; day <= daysInMonth; day++) {{
+        const numVal = calViewYear * 10000 + calViewMonth * 100 + day;
+        const count = dayCounts[day] || 0;
+        const isToday = numVal === TODAY_INFO.numVal;
+        const isSelected = numVal === selectedCalendarDateNum;
+
+        let cellClass = 'bg-slate-50 hover:bg-indigo-50 border-slate-200 text-slate-700';
+        if (isSelected) {{
+          cellClass = 'bg-indigo-600 text-white border-indigo-700 shadow-md';
+        }} else if (isToday) {{
+          cellClass = 'bg-emerald-50 hover:bg-emerald-100 border-emerald-400 text-emerald-900 ring-1 ring-emerald-400';
+        }} else if (count > 0) {{
+          cellClass = 'bg-white hover:bg-indigo-50 border-slate-200 text-slate-800';
+        }}
+
+        const badgeHtml = count > 0
+          ? `<span class="text-[10px] px-1.5 py-0.2 rounded-full font-bold ${{isSelected ? 'bg-white text-indigo-700' : 'bg-indigo-100 text-indigo-700'}}">${{count}}場</span>`
+          : `<span class="text-[10px] ${{isSelected ? 'text-indigo-200' : 'text-slate-300'}}">-</span>`;
+
+        html += `
+          <button onclick="selectCalendarDate(${{numVal}})"
+                  class="h-14 rounded-xl border p-1.5 flex flex-col items-center justify-between transition ${{cellClass}}">
+            <div class="flex items-center gap-1">
+              <span class="text-xs font-bold">${{day}}</span>
+              ${{isToday ? `<span class="text-[9px] px-1 rounded ${{isSelected ? 'bg-amber-400 text-slate-900' : 'bg-emerald-600 text-white'}}">今</span>` : ''}}
+            </div>
+            ${{badgeHtml}}
+          </button>
+        `;
+      }}
+
+      gridEl.innerHTML = html;
+    }}
+
+    function initShareTab() {{
+      const qrBox = document.getElementById('qrcode-primary');
+      if (qrBox && typeof QRCode !== 'undefined') {{
+        qrBox.innerHTML = '';
+        new QRCode(qrBox, {{
+          text: 'https://yaoshuchin.github.io/inservice-ai-tech-1151130/',
+          width: 200,
+          height: 200,
+          colorDark: '#1e1b4b',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        }});
+      }}
+    }}
+
+    function copyShareUrl(url, btn) {{
+      if (navigator.clipboard) {{
+        navigator.clipboard.writeText(url).then(() => {{
+          const orig = btn.innerText;
+          btn.innerText = '已複製!';
+          setTimeout(() => btn.innerText = orig, 1500);
+        }});
+      }}
+    }}
+
+    function downloadPrimaryQR() {{
+      const qrBox = document.getElementById('qrcode-primary');
+      if (!qrBox) return;
+      const canvas = qrBox.querySelector('canvas');
+      const img = qrBox.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+      if (dataUrl) {{
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'inservice-ai-tech-qrcode.png';
+        a.click();
+      }}
+    }}
+
     // Initialize
     populateWeekFilter();
     updateKpis();
+    updateDynamicTabBadges();
+    initShareTab();
     render();
   </script>
 </body>
