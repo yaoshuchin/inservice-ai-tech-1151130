@@ -194,6 +194,14 @@ html_template = f'''<!DOCTYPE html>
             <span>科技、生科、資科</span>
             <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-tech">128</span>
           </button>
+
+          <!-- Category 5: 媒體素養講座 (含YouTube直播) -->
+          <button id="cat-media" onclick="setCategory('media')"
+                  class="cat-btn px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-brands fa-youtube text-rose-600"></i>
+            <span>媒體素養講座</span>
+            <span class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.2 rounded-full" id="badge-media">16</span>
+          </button>
         </div>
 
         <!-- RIGHT: View Mode Switcher (Card vs List) + Quick Filter Toggles -->
@@ -560,6 +568,26 @@ html_template = f'''<!DOCTYPE html>
       const todayCount = SEMINAR_DATA.filter(isSeminarToday).length;
       document.getElementById('kpi-today').innerText = todayCount;
       document.getElementById('sub-badge-today').innerText = todayCount;
+
+      const allCount = SEMINAR_DATA.length;
+      const aiCount = SEMINAR_DATA.filter(d => (d['上述主題分類'] && d['上述主題分類'].includes('AI')) || d['研習名稱'].toUpperCase().includes('AI') || d['研習名稱'].includes('人工智慧')).length;
+      const onlineCount = SEMINAR_DATA.filter(d => d['線上/實體'] === '線上' || d['線上/實體'] === '混成' || (d['meet網址'] && d['meet網址'].trim().length > 0)).length;
+      const techCount = SEMINAR_DATA.filter(d => {{
+        const c = d['上述主題分類'] || '';
+        const n = d['研習名稱'] || '';
+        return ['科技', '生活科技', '資訊科技'].some(k => c.includes(k)) || ['科技', '生活科技', '資訊科技', '資科', '生科'].some(k => n.includes(k));
+      }}).length;
+      const mediaCount = SEMINAR_DATA.filter(d => d['來源'] === '媒體素養講座' || (d['上述主題分類'] && d['上述主題分類'].includes('媒體素養'))).length;
+
+      document.getElementById('kpi-all').innerText = allCount;
+      document.getElementById('badge-all').innerText = allCount;
+      document.getElementById('kpi-ai').innerText = aiCount;
+      document.getElementById('badge-ai').innerText = aiCount;
+      document.getElementById('badge-online').innerText = onlineCount;
+      document.getElementById('kpi-tech').innerText = techCount;
+      document.getElementById('badge-tech').innerText = techCount;
+      const badgeMedia = document.getElementById('badge-media');
+      if (badgeMedia) badgeMedia.innerText = mediaCount;
     }}
 
     // Switch Category Tab (全部 / AI / 線上 / 科技)
@@ -623,6 +651,8 @@ html_template = f'''<!DOCTYPE html>
           return ['科技', '生活科技', '資訊科技'].some(k => c.includes(k)) ||
                  ['科技', '生活科技', '資訊科技', '資科', '生科'].some(k => n.includes(k));
         }});
+      }} else if (currentCategory === 'media') {{
+        return SEMINAR_DATA.filter(d => d['來源'] === '媒體素養講座' || (d['上述主題分類'] && d['上述主題分類'].includes('媒體素養')));
       }}
       return SEMINAR_DATA;
     }}
@@ -696,7 +726,9 @@ html_template = f'''<!DOCTYPE html>
       const tags = catStr.split('、');
       return tags.map(t => {{
         let colorClass = 'bg-slate-100 text-slate-600 border-slate-200';
-        if (t === 'AI') colorClass = 'bg-purple-100 text-purple-700 border-purple-200';
+        if (t === 'AI' || t === 'AI媒體識讀') colorClass = 'bg-purple-100 text-purple-700 border-purple-200';
+        else if (t === '媒體素養' || t === '媒體素養融入課程') colorClass = 'bg-rose-100 text-rose-700 border-rose-200';
+        else if (t === '短影音識讀' || t === '影像教育') colorClass = 'bg-pink-100 text-pink-700 border-pink-200';
         else if (t === '科技') colorClass = 'bg-blue-100 text-blue-700 border-blue-200';
         else if (t === '資訊科技') colorClass = 'bg-sky-100 text-sky-700 border-sky-200';
         else if (t === '生活科技') colorClass = 'bg-amber-100 text-amber-700 border-amber-200';
@@ -714,7 +746,10 @@ html_template = f'''<!DOCTYPE html>
         const y = m[1];
         const mo = m[2].padStart(2, '0');
         const d = m[3].padStart(2, '0');
-        datesParam = `&dates=${{y}}${{mo}}${{d}}T090000/${{y}}${{mo}}${{d}}T160000`;
+        const isEvening = (item['日期'] || '').includes('20:00');
+        datesParam = isEvening
+          ? `&dates=${{y}}${{mo}}${{d}}T200000/${{y}}${{mo}}${{d}}T210000`
+          : `&dates=${{y}}${{mo}}${{d}}T090000/${{y}}${{mo}}${{d}}T160000`;
       }}
       const details = encodeURIComponent(
         `【研習活動】${{item['研習名稱']}}\\n` +
@@ -767,7 +802,16 @@ html_template = f'''<!DOCTYPE html>
         let meetArea = '';
         if (d['meet網址']) {{
           if (d['meet網址'].startsWith('http') && !d['meet網址'].includes('\\n')) {{
-            meetArea = `
+            const isYouTube = d['meet網址'].includes('youtube.com') || d['meet網址'].includes('youtu.be');
+            meetArea = isYouTube ? `
+              <div class="mt-2.5">
+                <a href="${{d['meet網址']}}" target="_blank"
+                   class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-sm transition">
+                  <i class="fa-brands fa-youtube text-sm"></i>
+                  <span>觀看 YouTube 直播 / 影片</span>
+                </a>
+              </div>
+            ` : `
               <div class="mt-2.5">
                 <a href="${{d['meet網址']}}" target="_blank"
                    class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition">
@@ -877,7 +921,10 @@ html_template = f'''<!DOCTYPE html>
         let meetBtn = '';
         if (d['meet網址']) {{
           if (d['meet網址'].startsWith('http') && !d['meet網址'].includes('\\n')) {{
-            meetBtn = `<a href="${{d['meet網址']}}" target="_blank" title="進入 Meet 視訊" class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition inline-block"><i class="fa-solid fa-video"></i></a>`;
+            const isYouTube = d['meet網址'].includes('youtube.com') || d['meet網址'].includes('youtu.be');
+            meetBtn = isYouTube
+              ? `<a href="${{d['meet網址']}}" target="_blank" title="觀看 YouTube 直播 / 影片" class="p-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition inline-block"><i class="fa-brands fa-youtube"></i></a>`
+              : `<a href="${{d['meet網址']}}" target="_blank" title="進入 Meet 視訊" class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition inline-block"><i class="fa-solid fa-video"></i></a>`;
           }} else {{
             meetBtn = `<button onclick="openModal(${{d['序號']}})" title="${{d['meet網址']}}" class="p-1.5 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-100 transition inline-block"><i class="fa-solid fa-envelope"></i></button>`;
           }}
