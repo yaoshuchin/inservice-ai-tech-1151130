@@ -53,7 +53,7 @@ html_template = f'''<!DOCTYPE html>
               115學年度教師進修
             </span>
             <span class="text-xs text-slate-300">
-              <i class="fa-regular fa-calendar mr-1"></i>115/11/30 ~ 115/12/06
+              <i class="fa-regular fa-calendar mr-1"></i>115/11/30 ~ 116/01/03
             </span>
             <span id="today-indicator" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-medium">
               <i class="fa-solid fa-clock mr-1"></i>今日載入中...
@@ -257,8 +257,14 @@ html_template = f'''<!DOCTYPE html>
           </button>
         </div>
 
-        <!-- Mode Filter & Counter -->
-        <div class="w-full sm:w-auto flex items-center gap-2">
+        <!-- Mode Filter, Week Group & Date Range -->
+        <div class="w-full sm:w-auto flex flex-wrap items-center gap-2">
+          <!-- Weekly Group Dropdown (每7天週一到週日為一組) -->
+          <select id="week-filter" onchange="handleSearch()" title="依每週（週一至週日）分組篩選"
+                  class="w-full sm:w-auto px-3 py-2 rounded-lg border border-indigo-200 text-xs font-semibold text-indigo-800 bg-indigo-50/70 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">全部週次（週一～週日）</option>
+          </select>
+
           <select id="mode-filter" onchange="handleSearch()"
                   class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="">全部授課形式</option>
@@ -525,6 +531,7 @@ html_template = f'''<!DOCTYPE html>
     function resetAll() {{
       document.getElementById('search-input').value = '';
       document.getElementById('mode-filter').value = '';
+      document.getElementById('week-filter').value = '';
       document.getElementById('date-start').value = '';
       document.getElementById('date-end').value = '';
       onlyToday = false;
@@ -669,6 +676,7 @@ html_template = f'''<!DOCTYPE html>
       const baseList = getCategoryDataset();
       const q = document.getElementById('search-input').value.trim().toLowerCase();
       const mode = document.getElementById('mode-filter').value;
+      const weekRange = document.getElementById('week-filter').value;
       const dateStart = document.getElementById('date-start').value;
       const dateEnd = document.getElementById('date-end').value;
 
@@ -682,6 +690,7 @@ html_template = f'''<!DOCTYPE html>
 
       const startNums = dateStart ? parseDateNums(dateStart) : [];
       const endNums = dateEnd ? parseDateNums(dateEnd) : [];
+      const weekParts = weekRange ? weekRange.split('_').map(Number) : [];
 
       filteredList = baseList.filter(d => {{
         // Favorite filter
@@ -692,6 +701,15 @@ html_template = f'''<!DOCTYPE html>
 
         // Mode filter
         if (mode && d['線上/實體'] !== mode) return false;
+
+        // Week group filter (Monday ~ Sunday)
+        if (weekParts.length === 2) {{
+          const itemNums = parseDateNums(d['日期']);
+          if (itemNums.length === 0) return false;
+          const itemStart = itemNums[0];
+          const itemEnd = itemNums.length >= 2 ? itemNums[1] : itemNums[0];
+          if (itemEnd < weekParts[0] || itemStart > weekParts[1]) return false;
+        }}
 
         // Date range filter (supports start date, end date, and multi-day seminar overlap)
         if (startNums.length > 0 || endNums.length > 0) {{
@@ -1037,7 +1055,65 @@ html_template = f'''<!DOCTYPE html>
       if (e.key === 'Escape') closeModal();
     }});
 
+    function dateToNum(dt) {{
+      return dt.getFullYear() * 10000 + (dt.getMonth() + 1) * 100 + dt.getDate();
+    }}
+
+    function fmtRocShort(dt) {{
+      const roc = dt.getFullYear() - 1911;
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${{roc}}/${{m}}/${{d}}`;
+    }}
+
+    function populateWeekFilter() {{
+      const selectEl = document.getElementById('week-filter');
+      if (!selectEl) return;
+
+      const weekMap = new Map();
+      SEMINAR_DATA.forEach(d => {{
+        const nums = parseDateNums(d['日期']);
+        if (nums.length === 0) return;
+        const first = nums[0];
+        const y = Math.floor(first / 10000);
+        const m = Math.floor((first % 10000) / 100);
+        const day = first % 100;
+        const dt = new Date(y, m - 1, day);
+        const dow = dt.getDay(); // 0=Sun, 1=Mon ... 6=Sat
+        const diffToMon = dow === 0 ? -6 : 1 - dow;
+        const mon = new Date(dt);
+        mon.setDate(dt.getDate() + diffToMon);
+        const sun = new Date(mon);
+        sun.setDate(mon.getDate() + 6);
+
+        const monNum = dateToNum(mon);
+        const sunNum = dateToNum(sun);
+        const key = `${{monNum}}_${{sunNum}}`;
+        if (!weekMap.has(key)) {{
+          weekMap.set(key, {{ monNum, sunNum, mon, sun }});
+        }}
+      }});
+
+      const sortedWeeks = [...weekMap.values()].sort((a, b) => a.monNum - b.monNum);
+      sortedWeeks.forEach(w => {{
+        // Count seminars overlapping this Monday~Sunday week
+        const count = SEMINAR_DATA.filter(d => {{
+          const nums = parseDateNums(d['日期']);
+          if (nums.length === 0) return false;
+          const s = nums[0];
+          const e = nums.length >= 2 ? nums[1] : nums[0];
+          return e >= w.monNum && s <= w.sunNum;
+        }}).length;
+
+        const opt = document.createElement('option');
+        opt.value = `${{w.monNum}}_${{w.sunNum}}`;
+        opt.textContent = `${{fmtRocShort(w.mon)}}(一) ~ ${{fmtRocShort(w.sun)}}(日) (${{count}} 筆)`;
+        selectEl.appendChild(opt);
+      }});
+    }}
+
     // Initialize
+    populateWeekFilter();
     updateKpis();
     render();
   </script>

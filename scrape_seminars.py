@@ -1,4 +1,4 @@
-import sys, os, re, json, time
+import sys, os, re, json, time, argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 from bs4 import BeautifulSoup
@@ -9,8 +9,18 @@ from playwright.sync_api import sync_playwright
 sys.stdout.reconfigure(encoding='utf-8')
 
 KEYWORDS = ['AI', 'canva', 'notion', 'gemini', '影音', '科技', '生活科技', '資訊科技']
-START_DATE = '2026/11/30'
-END_DATE = '2026/12/06'
+
+parser = argparse.ArgumentParser(description='全國教師在職進修資訊網研習爬蟲')
+parser.add_argument('--start', default='2026/12/30', help='開始日期 YYYY/MM/DD')
+parser.add_argument('--end', default='2027/01/03', help='結束日期 YYYY/MM/DD')
+parser.add_argument('--out', default='全國教師在職進修研習_1151230_1160103.xlsx', help='輸出 Excel 檔名')
+parser.add_argument('--json-out', default='seminars_1151230_1160103.json', help='輸出 JSON 檔名')
+args, _ = parser.parse_known_args()
+
+START_DATE = args.start
+END_DATE = args.end
+OUTPUT_FILENAME = args.out
+JSON_OUT = args.json_out
 
 def parse_time_point(t_str):
     if not t_str:
@@ -381,7 +391,7 @@ def main():
     print(f"  工作表 4 '科技、生活科技、資訊科技': {len(sheet4_data)} 筆")
 
     # Output file
-    output_filename = "全國教師在職進修研習_1151130_1151206.xlsx"
+    output_filename = OUTPUT_FILENAME
     excel_path = os.path.join(os.path.abspath('.'), output_filename)
     wb = openpyxl.Workbook()
     wb.remove(wb.active) # Remove default sheet
@@ -497,6 +507,26 @@ def main():
 
     wb.save(excel_path)
     print(f"\n[OK] Excel 檔案已成功產製儲存至: {excel_path}")
+
+    if JSON_OUT:
+        json_items = []
+        for idx, row in enumerate(sheet1_data, 1):
+            json_items.append({
+                '序號': idx,
+                '日期': row['日期'],
+                '研習名稱': row['研習名稱'],
+                '上述主題分類': row['上述主題分類'],
+                '線上/實體': row['線上/實體'],
+                'meet網址': row['meet網址'] or None,
+                '研習大綱': row['研習大綱'],
+                '研習地點': row['研習地點'],
+                '講師': row['講師'],
+                '辦理單位': row['辦理單位'],
+                '研習報名網址': row['研習報名網址'],
+            })
+        with open(JSON_OUT, 'w', encoding='utf-8') as jf:
+            json.dump(json_items, jf, ensure_ascii=False, indent=2)
+        print(f"[OK] JSON 檔案已儲存至: {JSON_OUT}")
 
 if __name__ == '__main__':
     main()
