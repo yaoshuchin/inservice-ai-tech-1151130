@@ -70,10 +70,10 @@ html_template = f'''<!DOCTYPE html>
 
         <!-- Quick Links -->
         <div class="flex flex-wrap items-center gap-2">
-          <a href="全國教師在職進修研習_1151130_1151206.xlsx" download
+          <a href="全國教師在職進修研習_1151130_1160103_總表.xlsx" download
              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium shadow-sm transition">
             <i class="fa-solid fa-file-excel"></i>
-            下載 Excel
+            下載總表 Excel
           </a>
           <a href="https://github.com/yaoshuchin/inservice-ai-tech-1151130" target="_blank"
              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">

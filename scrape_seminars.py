@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 from bs4 import BeautifulSoup
 import openpyxl
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from playwright.sync_api import sync_playwright
 
@@ -457,6 +458,7 @@ def main():
                 row['辦理單位'],
                 row['研習報名網址']
             ]
+            row_vals = [ILLEGAL_CHARACTERS_RE.sub('', v) if isinstance(v, str) else v for v in row_vals]
             ws.append(row_vals)
             r_num = idx + 1
             ws.row_dimensions[r_num].height = 45

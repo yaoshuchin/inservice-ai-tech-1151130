@@ -1,6 +1,7 @@
 import json
 import os
 import openpyxl
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 with open('seminars.json', 'r', encoding='utf-8') as f:
@@ -44,7 +45,7 @@ print(f"  3. 線上研習: {len(sheet3_data)} 筆")
 print(f"  4. 科技、生活科技、資訊科技: {len(sheet4_data)} 筆")
 print(f"  5. 媒體素養講座: {len(sheet5_data)} 筆")
 
-output_filename = "全國教師在職進修研習_1151130_1151206.xlsx"
+output_filename = "全國教師在職進修研習_1151130_1160103_總表.xlsx"
 excel_path = os.path.join(os.path.abspath('.'), output_filename)
 wb = openpyxl.Workbook()
 wb.remove(wb.active)
@@ -117,6 +118,7 @@ for sheet_name, data_list in sheets_to_create:
             row.get('辦理單位', ''),
             row.get('研習報名網址', '')
         ]
+        row_vals = [ILLEGAL_CHARACTERS_RE.sub('', v) if isinstance(v, str) else v for v in row_vals]
         ws.append(row_vals)
         r_num = idx + 1
         ws.row_dimensions[r_num].height = 45
