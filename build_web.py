@@ -264,6 +264,14 @@ html_template = f'''<!DOCTYPE html>
             <span>我的最愛</span>
             <span id="sub-badge-fav" class="bg-rose-200 text-rose-900 text-[10px] px-1.5 rounded-full">0</span>
           </button>
+
+          <!-- Toggle Hide Expired Button (預設自動隱藏已結束活動) -->
+          <button id="btn-hide-expired-toggle" onclick="toggleHideExpired()" title="點擊切換是否顯示已結束的過期研習"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-700 bg-slate-800 text-white hover:bg-slate-700 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-eye-slash text-emerald-400"></i>
+            <span id="hide-expired-label">已隱藏過期</span>
+            <span id="sub-badge-expired" class="bg-slate-600 text-slate-200 text-[10px] px-1.5 rounded-full">0</span>
+          </button>
         </div>
       </div>
 
@@ -630,6 +638,7 @@ html_template = f'''<!DOCTYPE html>
     let currentViewMode = 'cards'; // 'cards' (卡片式) or 'list' (條列式)
     let onlyToday = false;
     let onlyFav = false;
+    let hideExpired = true; // 預設自動隱藏所有已結束的過期活動
     let selectedCalendarDateNum = null;
     let calViewYear = TODAY_INFO.y;
     let calViewMonth = TODAY_INFO.m;
@@ -649,6 +658,33 @@ html_template = f'''<!DOCTYPE html>
         return TODAY_INFO.numVal === nums[0];
       }}
       return false;
+    }}
+
+    function isSeminarExpired(d) {{
+      const nums = parseDateNums(d['日期']);
+      if (nums.length === 0) return false;
+      const itemEnd = nums.length >= 2 ? nums[1] : nums[0];
+      return itemEnd < TODAY_INFO.numVal;
+    }}
+
+    function toggleHideExpired() {{
+      hideExpired = !hideExpired;
+      const btn = document.getElementById('btn-hide-expired-toggle');
+      const label = document.getElementById('hide-expired-label');
+      if (btn && label) {{
+        if (hideExpired) {{
+          btn.classList.add('bg-slate-800', 'text-white', 'border-slate-700');
+          btn.classList.remove('bg-slate-100', 'text-slate-700', 'border-slate-300');
+          label.innerText = '已隱藏過期';
+        }} else {{
+          btn.classList.remove('bg-slate-800', 'text-white', 'border-slate-700');
+          btn.classList.add('bg-slate-100', 'text-slate-700', 'border-slate-300');
+          label.innerText = '顯示含過期';
+        }}
+      }}
+      populateWeekFilter();
+      updateKpis();
+      handleSearch();
     }}
 
     function isSeminarFavorited(id) {{
@@ -826,31 +862,22 @@ html_template = f'''<!DOCTYPE html>
       document.getElementById('kpi-today').innerText = todayCount;
       document.getElementById('sub-badge-today').innerText = todayCount;
 
-      const allCount = SEMINAR_DATA.length;
-      const aiCount = SEMINAR_DATA.filter(d => (d['上述主題分類'] && d['上述主題分類'].includes('AI')) || d['研習名稱'].toUpperCase().includes('AI') || d['研習名稱'].includes('人工智慧')).length;
-      const onlineCount = SEMINAR_DATA.filter(d => d['線上/實體'] === '線上' || d['線上/實體'] === '混成' || (d['meet網址'] && d['meet網址'].trim().length > 0)).length;
-      const techCount = SEMINAR_DATA.filter(d => {{
+      const expiredCount = SEMINAR_DATA.filter(isSeminarExpired).length;
+      const expiredBadge = document.getElementById('sub-badge-expired');
+      if (expiredBadge) expiredBadge.innerText = expiredCount;
+
+      const activePool = hideExpired ? SEMINAR_DATA.filter(d => !isSeminarExpired(d)) : SEMINAR_DATA;
+      const allCount = activePool.length;
+      const aiCount = activePool.filter(d => isAiItem(d)).length;
+      const techCount = activePool.filter(d => {{
         const c = d['上述主題分類'] || '';
         const n = d['研習名稱'] || '';
         return ['科技', '生活科技', '資訊科技'].some(k => c.includes(k)) || ['科技', '生活科技', '資訊科技', '資科', '生科'].some(k => n.includes(k));
       }}).length;
-      const mediaCount = SEMINAR_DATA.filter(d => d['來源'] === '媒體素養講座' || (d['上述主題分類'] && d['上述主題分類'].includes('媒體素養'))).length;
-      const aiOnlineCount = SEMINAR_DATA.filter(d => isAiItem(d) && hasActualMeetUrl(d)).length;
-      const mailCount = SEMINAR_DATA.filter(d => isAiItem(d) && (d['meet網址'] || '').trim() && !hasActualMeetUrl(d)).length;
 
       document.getElementById('kpi-all').innerText = allCount;
-      document.getElementById('badge-all').innerText = allCount;
       document.getElementById('kpi-ai').innerText = aiCount;
-      document.getElementById('badge-ai').innerText = aiCount;
-      document.getElementById('badge-online').innerText = onlineCount;
       document.getElementById('kpi-tech').innerText = techCount;
-      document.getElementById('badge-tech').innerText = techCount;
-      const badgeMedia = document.getElementById('badge-media');
-      if (badgeMedia) badgeMedia.innerText = mediaCount;
-      const badgeAiOnline = document.getElementById('badge-ai-online');
-      if (badgeAiOnline) badgeAiOnline.innerText = aiOnlineCount;
-      const badgeMail = document.getElementById('badge-mail');
-      if (badgeMail) badgeMail.innerText = mailCount;
     }}
 
     function isAiItem(d) {{
@@ -941,6 +968,7 @@ html_template = f'''<!DOCTYPE html>
 
     function applyDateAndFavFilters(list) {{
       return list.filter(d => {{
+        if (hideExpired && isSeminarExpired(d)) return false;
         if (onlyFav && !isSeminarFavorited(d['序號'])) return false;
         if (onlyToday && !isSeminarToday(d)) return false;
         if (selectedCalendarDateNum) {{
@@ -1368,9 +1396,12 @@ html_template = f'''<!DOCTYPE html>
     function populateWeekFilter() {{
       const selectEl = document.getElementById('week-filter');
       if (!selectEl) return;
+      const prevVal = selectEl.value;
+      selectEl.innerHTML = '<option value="">全部週次（週一～週日）</option>';
 
+      const activePool = hideExpired ? SEMINAR_DATA.filter(d => !isSeminarExpired(d)) : SEMINAR_DATA;
       const weekMap = new Map();
-      SEMINAR_DATA.forEach(d => {{
+      activePool.forEach(d => {{
         const nums = parseDateNums(d['日期']);
         if (nums.length === 0) return;
         const first = nums[0];
@@ -1395,8 +1426,8 @@ html_template = f'''<!DOCTYPE html>
 
       const sortedWeeks = [...weekMap.values()].sort((a, b) => a.monNum - b.monNum);
       sortedWeeks.forEach(w => {{
-        // Count seminars overlapping this Monday~Sunday week
-        const count = SEMINAR_DATA.filter(d => {{
+        // Count active seminars overlapping this Monday~Sunday week
+        const count = activePool.filter(d => {{
           const nums = parseDateNums(d['日期']);
           if (nums.length === 0) return false;
           const s = nums[0];
@@ -1404,11 +1435,16 @@ html_template = f'''<!DOCTYPE html>
           return e >= w.monNum && s <= w.sunNum;
         }}).length;
 
-        const opt = document.createElement('option');
-        opt.value = `${{w.monNum}}_${{w.sunNum}}`;
-        opt.textContent = `${{fmtRocShort(w.mon)}}(一) ~ ${{fmtRocShort(w.sun)}}(日) (${{count}} 筆)`;
-        selectEl.appendChild(opt);
+        if (count > 0) {{
+          const opt = document.createElement('option');
+          opt.value = `${{w.monNum}}_${{w.sunNum}}`;
+          opt.textContent = `${{fmtRocShort(w.mon)}}(一) ~ ${{fmtRocShort(w.sun)}}(日) (${{count}} 筆)`;
+          selectEl.appendChild(opt);
+        }}
       }});
+      if (prevVal && [...selectEl.options].some(o => o.value === prevVal)) {{
+        selectEl.value = prevVal;
+      }}
     }}
 
     function renderCalendar() {{
@@ -1423,11 +1459,16 @@ html_template = f'''<!DOCTYPE html>
       const startDow = firstDay.getDay();
       const daysInMonth = new Date(calViewYear, calViewMonth, 0).getDate();
 
-      // Count seminars per day in this month (respecting current category or all if on share)
-      const baseForCal = currentCategory === 'share' ? SEMINAR_DATA : getCategoryDataset();
+      // Count seminars per day in this month (respecting current category & hideExpired)
+      const rawBaseForCal = currentCategory === 'share' ? SEMINAR_DATA : getCategoryDataset();
+      const baseForCal = hideExpired ? rawBaseForCal.filter(d => !isSeminarExpired(d)) : rawBaseForCal;
       const dayCounts = {{}};
       for (let day = 1; day <= daysInMonth; day++) {{
         const numVal = calViewYear * 10000 + calViewMonth * 100 + day;
+        if (hideExpired && numVal < TODAY_INFO.numVal) {{
+          dayCounts[day] = 0;
+          continue;
+        }}
         dayCounts[day] = baseForCal.filter(d => {{
           const nums = parseDateNums(d['日期']);
           if (nums.length === 0) return false;
@@ -1518,9 +1559,8 @@ html_template = f'''<!DOCTYPE html>
     // Initialize
     populateWeekFilter();
     updateKpis();
-    updateDynamicTabBadges();
     initShareTab();
-    render();
+    handleSearch();
   </script>
 </body>
 </html>
