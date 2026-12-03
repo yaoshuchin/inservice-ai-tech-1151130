@@ -260,22 +260,23 @@
             <option value="混成">僅看混成</option>
           </select>
 
-          <!-- Date Filter Picker -->
-          <select id="date-filter" onchange="handleSearch()"
-                  class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="">全部日期</option>
-            <option value="2026/11/30">11/30 (一)</option>
-            <option value="2026/12/1">12/01 (二)</option>
-            <option value="2026/12/2">12/02 (三)</option>
-            <option value="2026/12/3">12/03 (四)</option>
-            <option value="2026/12/4">12/04 (五)</option>
-            <option value="2026/12/5">12/05 (六)</option>
-            <option value="2026/12/6">12/06 (日)</option>
-          </select>
+          <!-- Date Range Search (日期區間檢索) -->
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
+            <i class="fa-regular fa-calendar text-slate-400 text-xs"></i>
+            <input type="date" id="date-start" onchange="handleSearch()" title="起始日期"
+                   class="bg-transparent text-xs font-medium text-slate-700 focus:outline-none w-[112px]" />
+            <span class="text-slate-400 text-xs">~</span>
+            <input type="date" id="date-end" onchange="handleSearch()" title="結束日期"
+                   class="bg-transparent text-xs font-medium text-slate-700 focus:outline-none w-[112px]" />
+            <button id="clear-date-btn" onclick="clearDateRange()" title="清除日期"
+                    class="hidden text-slate-400 hover:text-rose-500 transition ml-0.5">
+              <i class="fa-solid fa-circle-xmark text-xs"></i>
+            </button>
+          </div>
 
           <!-- Result Counter -->
           <div class="text-xs text-slate-500 whitespace-nowrap px-1">
-            共 <span id="filtered-count" class="font-bold text-indigo-600">240</span> 筆
+            共 <span id="filtered-count" class="font-bold text-indigo-600">256</span> 筆
           </div>
         </div>
       </div>
@@ -517,10 +518,17 @@
     function resetAll() {
       document.getElementById('search-input').value = '';
       document.getElementById('mode-filter').value = '';
-      document.getElementById('date-filter').value = '';
+      document.getElementById('date-start').value = '';
+      document.getElementById('date-end').value = '';
       onlyToday = false;
       onlyFav = false;
       setCategory('all');
+    }
+
+    function clearDateRange() {
+      document.getElementById('date-start').value = '';
+      document.getElementById('date-end').value = '';
+      handleSearch();
     }
 
     function updateFilterNotice() {
@@ -654,11 +662,19 @@
       const baseList = getCategoryDataset();
       const q = document.getElementById('search-input').value.trim().toLowerCase();
       const mode = document.getElementById('mode-filter').value;
-      const dateFilter = document.getElementById('date-filter').value;
+      const dateStart = document.getElementById('date-start').value;
+      const dateEnd = document.getElementById('date-end').value;
 
       const clearBtn = document.getElementById('clear-search');
       if (q) clearBtn.classList.remove('hidden');
       else clearBtn.classList.add('hidden');
+
+      const clearDateBtn = document.getElementById('clear-date-btn');
+      if (dateStart || dateEnd) clearDateBtn.classList.remove('hidden');
+      else clearDateBtn.classList.add('hidden');
+
+      const startNums = dateStart ? parseDateNums(dateStart) : [];
+      const endNums = dateEnd ? parseDateNums(dateEnd) : [];
 
       filteredList = baseList.filter(d => {
         // Favorite filter
@@ -670,15 +686,14 @@
         // Mode filter
         if (mode && d['線上/實體'] !== mode) return false;
 
-        // Specific date filter (supports single-day and multi-day ranges)
-        if (dateFilter) {
-          const targetNums = parseDateNums(dateFilter);
+        // Date range filter (supports start date, end date, and multi-day seminar overlap)
+        if (startNums.length > 0 || endNums.length > 0) {
           const itemNums = parseDateNums(d['日期']);
-          if (targetNums.length > 0 && itemNums.length >= 2) {
-            if (targetNums[0] < itemNums[0] || targetNums[0] > itemNums[1]) return false;
-          } else if (!d['日期'].includes(dateFilter)) {
-            return false;
-          }
+          if (itemNums.length === 0) return false;
+          const itemStart = itemNums[0];
+          const itemEnd = itemNums.length >= 2 ? itemNums[1] : itemNums[0];
+          if (startNums.length > 0 && itemEnd < startNums[0]) return false;
+          if (endNums.length > 0 && itemStart > endNums[0]) return false;
         }
 
         // Search query
